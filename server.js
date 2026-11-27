@@ -772,6 +772,21 @@ io.on('connection', (socket) => {
     return {};
   });
 
+  respond(socket, 'emojiReaction', ({ code, emoji }) => {
+    const reference = socket.data.player;
+    const room = reference && rooms.get(reference.code);
+    const player = room?.players.get(reference.id);
+    const allowedEmojis = ['🔥', '😂', '😡', '👏', '💩'];
+    if (!player || !player.connected || player.socketId !== socket.id) fail('Join the room before sending a reaction.');
+    if (String(code || '').trim().toUpperCase() !== room.code) fail('Reaction room code does not match your room.');
+    if (!allowedEmojis.includes(emoji)) fail('Choose a valid reaction.');
+    const now = Date.now();
+    if (now - (player.lastEmojiAt || 0) < 2000) fail('Wait before sending another reaction.');
+    player.lastEmojiAt = now;
+    io.to(presentationChannel(room.code)).emit('emojiReaction', { emoji });
+    return {};
+  });
+
   respond(socket, 'answerTyping', ({ typing }) => {
     const reference = socket.data.player;
     const room = reference && rooms.get(reference.code);

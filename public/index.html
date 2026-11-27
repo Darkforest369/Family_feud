@@ -32,10 +32,40 @@
         <a id="host-game-link" class="button button-primary" href="#host">Host a Game <span aria-hidden="true">↗</span></a>
         <a id="join-game-link" class="button button-light" href="#join">Join a Game <span aria-hidden="true">→</span></a>
       </div>
+      <button id="how-to-play-open" class="button button-quiet how-to-play-button" type="button">How to Play</button>
       <div class="landing-footer"><span>BLUE vs RED</span><span>PLAY TOGETHER, EVERYWHERE IN THE ROOM</span></div>
     </div>
     <div class="landing-snow" aria-hidden="true">✳ &nbsp; ✦ &nbsp; ✳</div>
   </main>
+  <div id="tutorial-modal" class="modal tutorial-modal" hidden>
+    <div class="modal-backdrop" data-close-tutorial></div>
+    <section class="tutorial-dialog" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+      <header class="editor-header">
+        <div><p class="eyebrow">Game guide</p><h2 id="tutorial-title">How to Play</h2></div>
+        <button id="tutorial-close" class="icon-button" type="button" aria-label="Close How to Play">×</button>
+      </header>
+      <div class="tutorial-content">
+        <section>
+          <h3>For Hosts</h3>
+          <p><strong>The Goal:</strong> Host the game, act as the judge, and keep the energy high.</p>
+          <p><strong>Setup:</strong> Create a room, select a theme, and open the Presentation tab on your projector.</p>
+          <p><strong>Content Limits:</strong> To ensure the text fits on the Presentation screen, questions must NOT exceed 75 characters (or 30 Chinese characters). Answers must NOT exceed 40 characters (or 20 Chinese characters).</p>
+          <p><strong>Judging:</strong> You are the sole judge. Accept ONE final answer per team. If they are right, click the tile. If wrong, add a strike.</p>
+          <p><strong>The Yellow Tile:</strong> When you click an answer tile, it turns yellow for 2 seconds before revealing. If you misclicked, click it again to cancel! Once it turns Blue or Red, the answer is revealed to the room.</p>
+          <p><strong>Strikes &amp; Steals:</strong> You set the maximum strikes per question in the Question Editor. When a team hits that limit, the other team gets a chance to steal.</p>
+        </section>
+        <section>
+          <h3>For Players</h3>
+          <p><strong>The Goal:</strong> Guess the most popular answers to the survey question to win points for your team!</p>
+          <p><strong>Joining:</strong> Scan the QR code on the projector or type the Room Code.</p>
+          <p><strong>Gameplay:</strong> Discuss as a team. When ready, ONE person types the final answer and hits submit.</p>
+          <p><strong>The Board:</strong> Blue boxes mean Blue Team answered. Red boxes mean Red Team answered. Green boxes are answers nobody got.</p>
+          <p><strong>Strikes &amp; Steals:</strong> Wrong answers give a strike. Hit the max strikes, and the other team gets a chance to steal your points!</p>
+          <p><strong>Reactions:</strong> Use the toggle icon in the bottom right to send live emojis to the projector!</p>
+        </section>
+      </div>
+    </section>
+  </div>
 
   <section id="host-route" class="host-page" hidden>
     <header class="topbar">
@@ -74,6 +104,7 @@
             <div class="room-banner-actions">
               <button id="copy-link" class="button button-light copy-link">Copy link</button>
               <a id="presentation-link" class="button button-light copy-link" href="/presentation" target="_blank" rel="noopener">Open presentation</a>
+              <button id="host-sound-toggle" class="button button-light copy-link" type="button" aria-pressed="false">Enable sounds</button>
             </div>
             <div class="room-banner-note"><span class="live-dot"></span><span><b id="player-count">0 players</b><br>in the room</span></div>
           </div>
@@ -225,6 +256,16 @@
           <div class="player-scoreline"><span>BLUE <b id="game-blue">0</b></span><span>RED <b id="game-red">0</b></span></div>
         </div>
         <div id="strike-flash" class="strike-flash" aria-hidden="true"></div>
+        <div id="reaction-controls" class="reaction-controls" hidden>
+          <div class="reaction-options" aria-label="Send a reaction">
+            <button type="button" data-reaction="🔥" aria-label="Send fire reaction">🔥</button>
+            <button type="button" data-reaction="😂" aria-label="Send laughing reaction">😂</button>
+            <button type="button" data-reaction="😡" aria-label="Send angry reaction">😡</button>
+            <button type="button" data-reaction="👏" aria-label="Send applause reaction">👏</button>
+            <button type="button" data-reaction="💩" aria-label="Send poop reaction">💩</button>
+          </div>
+          <button id="reaction-toggle" class="reaction-toggle" type="button" aria-expanded="false" aria-label="Open emoji reactions">☺</button>
+        </div>
       </section>
     </main>
   </section>

@@ -32,53 +32,23 @@
   let previousAudioQuestionKey = '';
   let previousAudioStrikes = null;
   let previousAudioRevealed = null;
-  let audioContext = null;
-
-  function playTone(startFrequency, endFrequency, duration, waveform, delay = 0, volume = 0.16) {
-    if (!audioContext || audioContext.state !== 'running') return;
-    const startTime = audioContext.currentTime + delay;
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    oscillator.type = waveform;
-    oscillator.frequency.setValueAtTime(startFrequency, startTime);
-    oscillator.frequency.exponentialRampToValueAtTime(endFrequency, startTime + duration);
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(volume, startTime + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    oscillator.start(startTime);
-    oscillator.stop(startTime + duration);
-  }
-
-  function playCorrectSound() {
-    playTone(660, 880, 0.22, 'sine', 0);
-    playTone(880, 1175, 0.28, 'sine', 0.1, 0.12);
-  }
-
-  function playStrikeSound() {
-    playTone(220, 95, 0.32, 'sawtooth', 0, 0.13);
-  }
+  let previousAudioFinalScore = false;
+  let soundEnabled = false;
 
   function enableAudio() {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
     const button = $('#presentation-sound-enable');
-    if (!AudioContext) {
-      button.textContent = 'Audio is not supported in this browser';
-      button.disabled = true;
-      return;
-    }
+    soundEnabled = !soundEnabled;
+    button.textContent = soundEnabled ? 'Mute sounds' : 'Enable sounds';
+    button.setAttribute('aria-pressed', String(soundEnabled));
+  }
+
+  function playSound(name) {
+    if (!soundEnabled) return;
     try {
-      audioContext ||= new AudioContext();
-      audioContext.resume().then(() => {
-        button.hidden = true;
-      }).catch((error) => {
-        console.error('Could not enable presentation audio.', error);
-        button.textContent = 'Tap to enable presentation sounds';
-      });
+      const audio = new Audio(`/sounds/${name}.mp3`);
+      audio.play().catch((error) => console.warn(`Could not play ${name} sound.`, error));
     } catch (error) {
-      console.error('Could not initialize presentation audio.', error);
-      button.textContent = 'Tap to enable presentation sounds';
+      console.warn(`Could not play ${name} sound.`, error);
     }
   }
 
@@ -98,22 +68,27 @@
       previousAudioQuestionKey = questionKey;
       previousAudioStrikes = strikes;
       previousAudioRevealed = revealed;
-      return;
-    }
-    if (strikes && previousAudioStrikes &&
-      (strikes.blue > previousAudioStrikes.blue || strikes.red > previousAudioStrikes.red)) {
-      playStrikeSound();
-    }
-    if (question && revealed && previousAudioRevealed &&
-      question.answers.some((answer, index) =>
-        answer.revealed && !previousAudioRevealed[index] &&
-        ['blue', 'red'].includes(answer.revealedBy)
-      )) {
-      playCorrectSound();
+    } else {
+      const strikeAdded = strikes && previousAudioStrikes &&
+        (strikes.blue > previousAudioStrikes.blue || strikes.red > previousAudioStrikes.red);
+      const enteredSteal = question?.status === 'steal' && previousAudioStatus !== 'steal';
+      if (enteredSteal) playSound('steal');
+      else if (strikeAdded) playSound('strike');
+      if (question && revealed && previousAudioRevealed &&
+        question.answers.some((answer, index) =>
+          answer.revealed && !previousAudioRevealed[index] &&
+          ['blue', 'red'].includes(answer.revealedBy)
+        )) playSound('correct');
     }
     previousAudioStrikes = strikes;
     previousAudioRevealed = revealed;
+    previousAudioStatus = question?.status || '';
+    const finalScoreShown = Boolean(session?.finalScoreShown);
+    if (finalScoreShown && !previousAudioFinalScore) playSound('win');
+    previousAudioFinalScore = finalScoreShown;
   }
+
+  let previousAudioStatus = '';
 
   function applyTheme(themeId) {
     const id = Object.hasOwn(themeTitles, themeId) ? themeId : 'default';
@@ -158,6 +133,38 @@
     });
   }
 
+  function animateStrike(team) {
+    const source = $(`#presentation-${team}-strikes .strike-arrive`);
+    const effects = $('#presentation-effects');
+    if (!source || !effects) return;
+    const strike = source.cloneNode(true);
+    strike.classList.remove('strike-arrive');
+    strike.classList.add('presentation-strike-impact');
+    strike.setAttribute('aria-hidden', 'true');
+    effects.appendChild(strike);
+    const cleanup = () => {
+      window.clearTimeout(cleanup.timer);
+      strike.remove();
+    };
+    cleanup.timer = window.setTimeout(cleanup, 1700);
+    strike.addEventListener('animationend', cleanup, { once: true });
+  }
+
+  function showReaction(emoji) {
+    const effects = $('#presentation-effects');
+    const element = document.createElement('span');
+    element.className = 'presentation-reaction';
+    element.textContent = emoji;
+    element.style.left = `${10 + Math.random() * 80}%`;
+    effects.appendChild(element);
+    const cleanup = () => {
+      window.clearTimeout(cleanup.timer);
+      element.remove();
+    };
+    cleanup.timer = window.setTimeout(cleanup, 3200);
+    element.addEventListener('animationend', cleanup, { once: true });
+  }
+
   function renderTurn(question) {
     const isActive = Boolean(question && ['playing', 'steal'].includes(question.status));
     const activeTeam = question?.activeTeam;
@@ -191,9 +198,21 @@
     $('#presentation-question-number').textContent = questionNumber;
 
     const question = state.session?.question;
+    const questionKey = question && state.session
+      ? `${state.session.number}:${state.session.questionIndex}`
+      : '';
+    const isSameQuestion = renderedQuestionKey === questionKey;
+    const strikeCounts = question?.strikes || { blue: 0, red: 0 };
+    const previousStrikeCounts = { ...previousStrikes };
     playStateSounds(state, question);
     renderStrikes(question);
+    if (isSameQuestion) {
+      ['blue', 'red'].forEach((team) => {
+        if (Number(strikeCounts[team]) > Number(previousStrikeCounts[team])) animateStrike(team);
+      });
+    }
     renderTurn(question);
+    $('#steal-vignette').classList.toggle('is-active', question?.status === 'steal');
 
     if (state.session?.finalScoreShown) {
       $('#presentation-game').hidden = true;
@@ -213,16 +232,17 @@
     $('#presentation-final').hidden = true;
     $('#presentation-game').hidden = false;
     const questionText = question?.text || 'Waiting for the host to start a question';
-    const questionKey = state.session
-      ? `${state.session.number}:${state.session.questionIndex}`
-      : '';
     const answerBoard = $('#presentation-answer-board');
-    const isSameQuestion = renderedQuestionKey === questionKey;
     const previousRevealed = new Set(
       [...answerBoard.querySelectorAll('.presentation-answer-tile.revealed')]
         .map((tile) => tile.dataset.answerIndex)
     );
-    $('#presentation-question').textContent = questionText;
+    const questionElement = $('#presentation-question');
+    questionElement.classList.remove('presentation-question-enter');
+    questionElement.textContent = questionText;
+    if (!isSameQuestion && question) {
+      requestAnimationFrame(() => questionElement.classList.add('presentation-question-enter'));
+    }
     renderedQuestionKey = questionKey;
     const submissionBox = $('#presentation-submission');
     submissionBox.hidden = !question?.submission;
@@ -235,10 +255,12 @@
         : answer.revealedBy === 'red' ? 'red'
           : 'unmatched';
       const animateReveal = answer.revealed && isSameQuestion && !previousRevealed.has(String(index));
+      const animateQuestion = Boolean(question && !isSameQuestion);
       const classes = answer.revealed
-        ? `answer-tile presentation-answer-tile revealed ${ownerClass}${animateReveal ? ' presentation-reveal-pending' : ''}`
-        : 'answer-tile presentation-answer-tile';
-      return `<div class="${classes}" data-answer-index="${index}">
+        ? `answer-tile presentation-answer-tile revealed ${ownerClass}${animateReveal ? ' presentation-reveal-pending' : ''}${animateQuestion ? ' presentation-answer-enter' : ''}`
+        : `answer-tile presentation-answer-tile${animateQuestion ? ' presentation-answer-enter' : ''}`;
+      const entryDelay = animateQuestion ? ` style="animation-delay:${index * 0.1}s"` : '';
+      return `<div class="${classes}"${entryDelay} data-answer-index="${index}">
         <span class="answer-index">${index + 1}</span>
         <div class="presentation-answer-flipper">
           <div class="presentation-answer-face">
@@ -299,6 +321,9 @@
     .catch((error) => console.error(error));
 
   socket.on('presentationState', render);
+  socket.on('emojiReaction', ({ emoji } = {}) => {
+    if (['🔥', '😂', '😡', '👏', '💩'].includes(emoji)) showReaction(emoji);
+  });
   socket.on('connect', () => {
     $('#presentation-reconnecting').hidden = false;
     join();

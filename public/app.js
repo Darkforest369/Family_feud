@@ -77,6 +77,25 @@
     element.classList.toggle('is-online', online);
     element.innerHTML = `<i></i> ${online ? 'Connected' : 'Reconnecting…'}`;
   };
+  function createSoundController(button) {
+    let enabled = false;
+    button.addEventListener('click', () => {
+      enabled = !enabled;
+      button.textContent = enabled ? 'Mute sounds' : 'Enable sounds';
+      button.setAttribute('aria-pressed', String(enabled));
+    });
+    return {
+      play(name) {
+        if (!enabled) return;
+        try {
+          const audio = new Audio(`/sounds/${name}.mp3`);
+          audio.play().catch((error) => console.warn(`Could not play ${name} sound.`, error));
+        } catch (error) {
+          console.warn(`Could not play ${name} sound.`, error);
+        }
+      }
+    };
+  }
   const playerKeys = ['feudPlayerCode', 'feudPlayerId', 'feudPlayerName'];
   const hostKeys = ['feudHostCode', 'feudHostToken'];
   const hostSaved = () => ({ code: localStorage.getItem('feudHostCode'), token: localStorage.getItem('feudHostToken') });
@@ -124,6 +143,21 @@
     event.preventDefault();
     setRoute('join');
   });
+  const tutorialModal = $('#tutorial-modal');
+  $('#how-to-play-open').addEventListener('click', () => {
+    tutorialModal.hidden = false;
+    $('#tutorial-close').focus();
+  });
+  $('#tutorial-close').addEventListener('click', () => {
+    tutorialModal.hidden = true;
+    $('#how-to-play-open').focus();
+  });
+  $('[data-close-tutorial]').addEventListener('click', () => {
+    tutorialModal.hidden = true;
+  });
+  tutorialModal.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') tutorialModal.hidden = true;
+  });
 
   function renderRoute() {
     const savedHost = hostSaved();
@@ -160,7 +194,45 @@
     let current = null;
     let renderedHostQuestionKey = '';
     let editorQuestions = [];
+    let pendingReveals = new Map();
+    let pendingRevealQuestionKey = '';
+    let previousSoundState = null;
+    const sound = createSoundController($('#host-sound-toggle'));
     const connection = $('#connection-status');
+
+    function clearPendingReveals() {
+      pendingReveals.forEach(({ timer }) => window.clearTimeout(timer));
+      pendingReveals.clear();
+    }
+
+    function playStateSounds(state) {
+      const session = state.session;
+      const question = session?.question;
+      const questionKey = question ? `${session.number}:${session.questionIndex}` : '';
+      const strikes = question
+        ? { blue: Number(question.strikes?.blue) || 0, red: Number(question.strikes?.red) || 0 }
+        : null;
+      if (previousSoundState && questionKey && questionKey === previousSoundState.questionKey) {
+        const strikeAdded = strikes && previousSoundState.strikes &&
+          (strikes.blue > previousSoundState.strikes.blue || strikes.red > previousSoundState.strikes.red);
+        const enteredSteal = question.status === 'steal' && previousSoundState.status !== 'steal';
+        if (enteredSteal) sound.play('steal');
+        else if (strikeAdded) sound.play('strike');
+        if (question.revealed?.some((index) =>
+          !previousSoundState.revealed.has(index) && ['blue', 'red'].includes(question.revealedBy?.[index])
+        )) sound.play('correct');
+      }
+      if (previousSoundState && state.session?.finalScoreShown && !previousSoundState.finalScoreShown) {
+        sound.play('win');
+      }
+      previousSoundState = {
+        questionKey,
+        strikes,
+        status: question?.status || '',
+        revealed: new Set(question?.revealed || []),
+        finalScoreShown: Boolean(session?.finalScoreShown)
+      };
+    }
 
     function showMessage(text, target) {
       target = target || (current ? $('#message') : $('#host-error'));
@@ -201,6 +273,21 @@
     }
 
     function render(state) {
+      playStateSounds(state);
+      const nextQuestionKey = state.session?.question
+        ? `${state.session.number}:${state.session.questionIndex}`
+        : '';
+      if (pendingRevealQuestionKey && pendingRevealQuestionKey !== nextQuestionKey) clearPendingReveals();
+      if (!['playing', 'steal'].includes(state.session?.question?.status)) clearPendingReveals();
+      else {
+        state.session.question.revealed.forEach((index) => {
+          const pending = pendingReveals.get(index);
+          if (!pending) return;
+          window.clearTimeout(pending.timer);
+          pendingReveals.delete(index);
+        });
+      }
+      pendingRevealQuestionKey = nextQuestionKey;
       current = state;
       const themeId = applyTheme(state.themeId);
       $('#create-panel').hidden = true;
@@ -292,12 +379,13 @@
       );
       answerBoard.innerHTML = question.answers.map((answer, index) => {
         const revealed = question.revealed.includes(index) || question.status === 'ended';
+        const pending = pendingReveals.has(index) && pendingRevealQuestionKey === questionKey;
         const owner = revealed ? (question.revealedBy?.[index] ?? null) : null;
         const ownerClass = owner === 'blue' ? 'blue' : owner === 'red' ? 'red' : 'unmatched';
         const animateReveal = revealed && isSameQuestion && !previousRevealed.has(String(index));
-        const classes = `answer-tile host-answer-tile${revealed ? ` revealed ${ownerClass}` : ''}${animateReveal ? ' host-answer-reveal' : ''}`;
+        const classes = `answer-tile host-answer-tile${revealed ? ` revealed ${ownerClass}` : ''}${pending ? ' pending-reveal' : ''}${animateReveal ? ' host-answer-reveal' : ''}`;
         const indicator = revealed ? '✓' : '✗';
-        return `<button class="${classes}" type="button" data-reveal-answer="${index}" aria-label="${revealed ? 'Revealed' : 'Unrevealed'} answer ${index + 1}: ${escape(answer.text)}, ${answer.points} points">
+        return `<button class="${classes}" type="button" data-reveal-answer="${index}" aria-label="${pending ? 'Pending reveal, click again to cancel' : revealed ? 'Revealed' : 'Unrevealed'} answer ${index + 1}: ${escape(answer.text)}, ${answer.points} points">
           <span class="answer-index">${index + 1}</span>
           <span class="answer-state ${revealed ? 'is-revealed' : 'is-hidden'}" aria-hidden="true">${indicator}</span>
           <span class="answer-copy">${escape(answer.text)}</span>
@@ -649,7 +737,31 @@
         window.setTimeout(() => tile.classList.remove('click-feedback'), 450);
         return;
       }
-      act('revealAnswer', { index });
+      const pending = pendingReveals.get(index);
+      if (pending && pending.questionKey === pendingRevealQuestionKey) {
+        window.clearTimeout(pending.timer);
+        pendingReveals.delete(index);
+        renderSession();
+        return;
+      }
+      const questionKey = current?.session
+        ? `${current.session.number}:${current.session.questionIndex}`
+        : '';
+      const timer = window.setTimeout(() => {
+        const reveal = pendingReveals.get(index);
+        if (!reveal || reveal.timer !== timer) return;
+        pendingReveals.delete(index);
+        if (questionKey !== pendingRevealQuestionKey ||
+            current?.session?.question?.revealed.includes(index) ||
+            !['playing', 'steal'].includes(current?.session?.question?.status)) {
+          renderSession();
+          return;
+        }
+        renderSession();
+        act('revealAnswer', { index });
+      }, 2000);
+      pendingReveals.set(index, { timer, questionKey });
+      renderSession();
     });
     $('#add-strike').addEventListener('click', () => act('addStrike'));
     $('#pass-control').addEventListener('click', () => act('passControl'));
@@ -784,27 +896,32 @@
       }
     });
     $('#download-export').addEventListener('click', () => {
-      let downloadUrl = '';
-      const link = document.createElement('a');
+      let url = '';
+      let link = null;
+      let appended = false;
       try {
         const jsonString = $('#export-json').value;
         const blob = new Blob([jsonString], { type: 'application/json' });
-        downloadUrl = URL.createObjectURL(blob);
-        link.href = downloadUrl;
+        url = URL.createObjectURL(blob);
+        link = document.createElement('a');
+        link.href = url;
         link.download = 'questions.json';
         document.body.appendChild(link);
+        appended = true;
         link.click();
         setExportMessage('');
       } catch (error) {
         setExportMessage(error.message || 'Download failed.', true);
       } finally {
-        link.remove();
-        if (downloadUrl) {
-          try {
-            URL.revokeObjectURL(downloadUrl);
-          } catch (error) {
-            setExportMessage(`Download cleanup failed: ${error.message}`, true);
-          }
+        try {
+          if (appended) document.body.removeChild(link);
+        } catch (error) {
+          setExportMessage(`Download cleanup failed: ${error.message}`, true);
+        }
+        try {
+          if (url) URL.revokeObjectURL(url);
+        } catch (error) {
+          setExportMessage(`Download cleanup failed: ${error.message}`, true);
         }
       }
     });
@@ -862,6 +979,9 @@
     let joining = false;
     let preview = null;
     let previewMode = false;
+    let lastReactionAt = 0;
+    let reactionCooldownTimer = null;
+    let submitSoundActivated = false;
     const connection = $('#player-connection');
 
     function triggerPlayerFlash(className) {
@@ -1065,6 +1185,7 @@
       applyTheme(current.themeId);
       $('#join-panel').hidden = true;
       $('#player-view').hidden = false;
+      $('#reaction-controls').hidden = Boolean(current.readOnly);
       updatePlayerFeedback(current);
       renderPlayerScreen(current);
     }
@@ -1105,6 +1226,7 @@
       if (!answer) return;
       const button = $('#answer-form button');
       button.disabled = true;
+      submitSoundActivated = true;
       socket.emit('submitAnswer', { answer }, (result) => {
         button.disabled = false;
         if (!result?.ok) {
@@ -1112,7 +1234,38 @@
         } else {
           $('#answer-input').value = '';
           showError('');
+          if (submitSoundActivated) {
+            try {
+              const audio = new Audio('/sounds/submit.mp3');
+              audio.play().catch((error) => console.warn('Could not play submit sound.', error));
+            } catch (error) {
+              console.warn('Could not play submit sound.', error);
+            }
+          }
         }
+      });
+    });
+    $('#reaction-toggle').addEventListener('click', () => {
+      const controls = $('#reaction-controls');
+      const open = controls.classList.toggle('is-open');
+      $('#reaction-toggle').setAttribute('aria-expanded', String(open));
+      $('#reaction-toggle').setAttribute('aria-label', open ? 'Close emoji reactions' : 'Open emoji reactions');
+    });
+    $('#reaction-controls').addEventListener('click', (event) => {
+      const reaction = event.target.closest('[data-reaction]');
+      if (!reaction || !current || current.readOnly) return;
+      const now = Date.now();
+      if (now - lastReactionAt < 2000) return;
+      lastReactionAt = now;
+      const buttons = [...$('#reaction-controls').querySelectorAll('[data-reaction]')];
+      buttons.forEach((button) => { button.disabled = true; });
+      if (reactionCooldownTimer) window.clearTimeout(reactionCooldownTimer);
+      reactionCooldownTimer = window.setTimeout(() => {
+        buttons.forEach((button) => { button.disabled = false; });
+        reactionCooldownTimer = null;
+      }, 2000);
+      socket.emit('emojiReaction', { code: current.code, emoji: reaction.dataset.reaction }, (result) => {
+        if (!result?.ok) showError(result?.error || 'Reaction could not be sent.');
       });
     });
     $('#leave-room').addEventListener('click', () => {

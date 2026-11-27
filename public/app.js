@@ -83,25 +83,6 @@
     element.classList.toggle('is-online', online);
     element.innerHTML = `<i></i> ${online ? 'Connected' : 'Reconnecting…'}`;
   };
-  function createSoundController(button) {
-    let enabled = false;
-    button.addEventListener('click', () => {
-      enabled = !enabled;
-      button.textContent = enabled ? 'Mute sounds' : 'Enable sounds';
-      button.setAttribute('aria-pressed', String(enabled));
-    });
-    return {
-      play(name) {
-        if (!enabled) return;
-        try {
-          const audio = new Audio(`/sounds/${name}.mp3`);
-          audio.play().catch((error) => console.warn(`Could not play ${name} sound.`, error));
-        } catch (error) {
-          console.warn(`Could not play ${name} sound.`, error);
-        }
-      }
-    };
-  }
   const playerKeys = ['feudPlayerCode', 'feudPlayerId', 'feudPlayerName'];
   const hostKeys = ['feudHostCode', 'feudHostToken'];
   const hostSaved = () => ({ code: localStorage.getItem('feudHostCode'), token: localStorage.getItem('feudHostToken') });
@@ -202,42 +183,15 @@
     let editorQuestions = [];
     let pendingReveals = new Map();
     let pendingRevealQuestionKey = '';
-    let previousSoundState = null;
-    const sound = createSoundController($('#host-sound-toggle'));
     const connection = $('#connection-status');
+
+    function updateSoundToggle(enabled) {
+      $('#host-sound-toggle').setAttribute('aria-checked', String(enabled === true));
+    }
 
     function clearPendingReveals() {
       pendingReveals.forEach(({ timer }) => window.clearTimeout(timer));
       pendingReveals.clear();
-    }
-
-    function playStateSounds(state) {
-      const session = state.session;
-      const question = session?.question;
-      const questionKey = question ? `${session.number}:${session.questionIndex}` : '';
-      const strikes = question
-        ? { blue: Number(question.strikes?.blue) || 0, red: Number(question.strikes?.red) || 0 }
-        : null;
-      if (previousSoundState && questionKey && questionKey === previousSoundState.questionKey) {
-        const strikeAdded = strikes && previousSoundState.strikes &&
-          (strikes.blue > previousSoundState.strikes.blue || strikes.red > previousSoundState.strikes.red);
-        const enteredSteal = question.status === 'steal' && previousSoundState.status !== 'steal';
-        if (enteredSteal) sound.play('steal');
-        else if (strikeAdded) sound.play('strike');
-        if (question.revealed?.some((index) =>
-          !previousSoundState.revealed.has(index) && ['blue', 'red'].includes(question.revealedBy?.[index])
-        )) sound.play('correct');
-      }
-      if (previousSoundState && state.session?.finalScoreShown && !previousSoundState.finalScoreShown) {
-        sound.play('win');
-      }
-      previousSoundState = {
-        questionKey,
-        strikes,
-        status: question?.status || '',
-        revealed: new Set(question?.revealed || []),
-        finalScoreShown: Boolean(session?.finalScoreShown)
-      };
     }
 
     function showMessage(text, target) {
@@ -279,7 +233,7 @@
     }
 
     function render(state) {
-      playStateSounds(state);
+      updateSoundToggle(state.soundEnabled);
       const nextQuestionKey = state.session?.question
         ? `${state.session.number}:${state.session.questionIndex}`
         : '';
@@ -697,6 +651,20 @@
     }
 
     $('#create-room').addEventListener('click', create);
+    $('#host-sound-toggle').addEventListener('click', async () => {
+      const toggle = $('#host-sound-toggle');
+      const enabled = toggle.getAttribute('aria-checked') !== 'true';
+      toggle.disabled = true;
+      updateSoundToggle(enabled);
+      try {
+        await request('setSoundState', { enabled });
+      } catch (error) {
+        updateSoundToggle(Boolean(current?.soundEnabled));
+        showMessage(error.message);
+      } finally {
+        toggle.disabled = false;
+      }
+    });
     $('#start-session').addEventListener('click', () => act('startSession'));
     $('#start-question').addEventListener('click', () => act('startQuestion'));
     $('#simulate-answer-form').addEventListener('submit', async (event) => {

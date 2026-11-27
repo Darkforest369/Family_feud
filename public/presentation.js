@@ -35,13 +35,6 @@
   let previousAudioFinalScore = false;
   let soundEnabled = false;
 
-  function enableAudio() {
-    const button = $('#presentation-sound-enable');
-    soundEnabled = !soundEnabled;
-    button.textContent = soundEnabled ? 'Mute sounds' : 'Enable sounds';
-    button.setAttribute('aria-pressed', String(soundEnabled));
-  }
-
   function playSound(name) {
     if (!soundEnabled) return;
     try {
@@ -53,6 +46,7 @@
   }
 
   function playStateSounds(state, question) {
+    soundEnabled = state.soundEnabled === true;
     const session = state.session;
     const questionKey = question && session
       ? `${session.number}:${session.questionIndex}`
@@ -325,6 +319,9 @@
     .catch((error) => console.error(error));
 
   socket.on('presentationState', render);
+  socket.on('setSoundState', ({ enabled } = {}) => {
+    soundEnabled = enabled === true;
+  });
   socket.on('emojiReaction', ({ emoji } = {}) => {
     if (['🔥', '😂', '😡', '👏', '💩'].includes(emoji)) showReaction(emoji);
   });
@@ -345,5 +342,4 @@
     if (!hasJoined) showError('Unable to connect. Retrying…');
   });
   if (!roomCode) showError('Open this page with a room code, or join a room from the host page.');
-  $('#presentation-sound-enable').addEventListener('click', enableAudio);
 })();

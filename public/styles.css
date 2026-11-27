@@ -264,6 +264,11 @@ h1, h2 { font-family: Arial, sans-serif; letter-spacing: 0; }
 .room-banner-side { display: flex; min-width: max-content; flex-direction: column; align-items: flex-end; gap: 10px; }
 .room-banner-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .room-banner-actions .button { min-height: 38px; padding: 8px 12px; font-size: .78rem; }
+.host-sound-toggle { display: inline-flex; align-items: center; gap: 8px; }
+.host-sound-switch-track { display: inline-flex; width: 30px; height: 18px; align-items: center; padding: 2px; border-radius: 999px; background: var(--theme-border-strong); transition: background .15s ease; }
+.host-sound-switch-track::before { width: 14px; height: 14px; border-radius: 50%; background: #fff; content: ""; transition: transform .15s ease; }
+.host-sound-toggle[aria-checked="true"] .host-sound-switch-track { background: var(--theme-primary); }
+.host-sound-toggle[aria-checked="true"] .host-sound-switch-track::before { transform: translateX(12px); }
 .room-banner-note { display: flex; align-items: center; gap: 12px; color: var(--theme-primary-muted); font-size: .78rem; line-height: 1.55; }
 .room-banner-note b { color: var(--theme-primary-text); font-size: .9rem; }
 .score-strip { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; margin: 14px 0 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
@@ -521,8 +526,6 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .presentation-page .join-url { font-size: 1.6rem; }
 .presentation-page .qr-share { gap: 10px; font-size: 1.3rem; }
 .presentation-page .qr-share img { width: clamp(116px, 22vh, 184px); height: clamp(116px, 22vh, 184px); padding: 10px; }
-.presentation-sound-enable { margin-top: 7px; padding: 6px 9px; border: 1px solid var(--theme-primary-muted); border-radius: 4px; background: var(--theme-surface); color: var(--theme-primary-text); font-size: .72rem; font-weight: 800; cursor: pointer; }
-.presentation-sound-enable:disabled { cursor: not-allowed; opacity: .7; }
 .presentation-reconnecting, .presentation-error { position: absolute; z-index: 5; right: 12px; margin: 0; padding: 6px 10px; border-radius: 4px; background: var(--theme-surface); font-size: .85rem; font-weight: 800; }
 .presentation-reconnecting { top: 8px; color: var(--theme-muted); }
 .presentation-error { top: 42px; color: var(--theme-error-text); }

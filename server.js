@@ -284,6 +284,7 @@ function hostSnapshot(room) {
     code: room.code,
     themeId: room.themeId,
     isTestMode: room.isTestMode,
+    soundEnabled: room.soundEnabled,
     players: [...room.players.values()].map((player) => ({
       id: player.id,
       name: player.name,
@@ -376,6 +377,7 @@ function presentationSnapshot(room) {
   return {
     code: room.code,
     themeId: room.themeId,
+    soundEnabled: room.soundEnabled,
     roundScores: room.roundScores,
     sessionNumber: room.sessionNumber,
     serverTime: Date.now(),
@@ -637,6 +639,7 @@ function createRoom(requestedThemeId, isTestMode = false) {
     // Theme is immutable for this room's lifetime, including Reset room.
     themeId,
     isTestMode,
+    soundEnabled: false,
     hostToken: crypto.randomBytes(24).toString('hex'),
     players: new Map(),
     playedPlayerIds: new Set(),
@@ -829,6 +832,12 @@ io.on('connection', (socket) => {
   });
 
   const hostEvents = {
+    setSoundState: ({ code, token, enabled }) => hostAction(socket, { code, token }, (room) => {
+      if (typeof enabled !== 'boolean') fail('Sound state must be a boolean.');
+      room.soundEnabled = enabled;
+      io.to(presentationChannel(room.code)).emit('setSoundState', { enabled });
+      return {};
+    }),
     startSession: ({ code, token }) => hostAction(socket, { code, token }, (room) => {
       if (room.session) fail('End the current session before starting another.');
       if (room.questions.length === 0) fail('Add at least 1 question in the Question Editor before starting a round.');

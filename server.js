@@ -926,7 +926,9 @@ io.on('connection', (socket) => {
       const question = room.session?.question;
       if (!question || !['playing', 'steal'].includes(question.status)) fail('A strike can only be added during an active turn.');
       if (question.status === 'steal') {
+        const team = question.activeTeam;
         failSteal(room);
+        io.to(presentationChannel(room.code)).emit('strike/fail', { team });
       } else {
         if (question.submission) recordSubmission(room, question.submission, 'Wrong', 0, 'Strike added by host.');
         applyStrike(room);

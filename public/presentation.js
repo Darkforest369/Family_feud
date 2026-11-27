@@ -128,16 +128,20 @@
         const isStrike = index < count;
         const animate = isStrike && count > previousStrikes[team] && index === count - 1;
         return `<span class="${isStrike ? 'strike-on' : ''}${animate ? ' strike-arrive' : ''}" aria-hidden="true">${isStrike ? '×' : '○'}</span>`;
-      }).join('');
+      }).join('') + '<span class="strike-on" aria-hidden="true" hidden>×</span>';
       previousStrikes[team] = count;
     });
   }
 
   function animateStrike(team) {
-    const source = $(`#presentation-${team}-strikes .strike-arrive`);
+    const strikeBoard = $(`#presentation-${team}-strikes`);
+    const source = strikeBoard.querySelector('.strike-arrive') ||
+      strikeBoard.querySelector('.strike-on:not([hidden])') ||
+      strikeBoard.querySelector('.strike-on[hidden]');
     const effects = $('#presentation-effects');
     if (!source || !effects) return;
     const strike = source.cloneNode(true);
+    strike.removeAttribute('hidden');
     strike.classList.remove('strike-arrive');
     strike.classList.add('presentation-strike-impact');
     strike.setAttribute('aria-hidden', 'true');
@@ -323,6 +327,11 @@
   socket.on('presentationState', render);
   socket.on('emojiReaction', ({ emoji } = {}) => {
     if (['🔥', '😂', '😡', '👏', '💩'].includes(emoji)) showReaction(emoji);
+  });
+  socket.on('strike/fail', ({ team } = {}) => {
+    if (!['blue', 'red'].includes(team)) return;
+    playSound('strike');
+    animateStrike(team);
   });
   socket.on('connect', () => {
     $('#presentation-reconnecting').hidden = false;

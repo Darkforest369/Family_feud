@@ -1,6 +1,12 @@
 (() => {
   const socket = io();
   const $ = (selector) => document.querySelector(selector);
+  const userAgent = navigator.userAgent || '';
+  const isMobileOrTablet = /Android|iPhone|iPad|iPod|Mobile|Tablet|IEMobile|Windows Phone/i.test(userAgent) ||
+    (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1) ||
+    (window.matchMedia('(pointer: coarse)').matches &&
+      Math.min(window.screen.width, window.screen.height) <= 1024);
+  if (isMobileOrTablet) document.documentElement.classList.add('mobile-device');
   const THEMES = {
     default: {
       id: 'default', name: 'Default', title: 'Family Feud',
@@ -1047,6 +1053,7 @@
             playerKeys.forEach((key) => localStorage.removeItem(key));
             current = null;
             $('#player-view').hidden = true;
+            $('#reaction-controls').hidden = true;
             $('#join-panel').hidden = false;
           }
           return;
@@ -1140,6 +1147,7 @@
       $('#leave-room').hidden = true;
       if (changed) {
         current = null;
+        $('#reaction-controls').hidden = true;
         showError('');
         connectPreview();
       }
@@ -1162,6 +1170,7 @@
       preview = null;
       previewMode = false;
       $('#player-view').hidden = true;
+      $('#reaction-controls').hidden = true;
       $('#join-panel').hidden = false;
       $('#join-form').hidden = false;
       $('#join-note').hidden = false;
@@ -1195,6 +1204,7 @@
       $('#player-reconnecting').hidden = false;
       $('#join-panel').hidden = false;
       $('#player-view').hidden = true;
+      $('#reaction-controls').hidden = true;
       $('#join-form').hidden = true;
       $('#join-note').hidden = true;
       $('.join-back-link').hidden = true;
@@ -1274,6 +1284,7 @@
       const code = current?.code || $('#room-input').value;
       current = null;
       $('#player-view').hidden = true;
+      $('#reaction-controls').hidden = true;
       $('#join-panel').hidden = false;
       $('#join-form').hidden = false;
       $('#join-note').hidden = false;
@@ -1287,6 +1298,7 @@
       playerKeys.forEach((key) => localStorage.removeItem(key));
       current = null;
       $('#player-view').hidden = true;
+      $('#reaction-controls').hidden = true;
       $('#join-panel').hidden = false;
       $('#player-reconnecting').hidden = true;
       $('#join-form').hidden = false;

@@ -511,13 +511,17 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 @keyframes strike-damage-flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
 .player-screen-shake { animation: player-screen-shake .36s ease-in-out; }
 @keyframes player-screen-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-.reaction-controls { position: fixed; z-index: 1000; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 8px; }
+.reaction-controls { position: fixed; z-index: 9999; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 8px; }
 .reaction-toggle, .reaction-options button { display: grid; width: 48px; height: 48px; flex: 0 0 auto; place-items: center; border: 1px solid var(--theme-border-strong); border-radius: 12px; background: var(--theme-surface); color: var(--theme-text); box-shadow: 0 5px 18px rgba(0,0,0,.18); font-size: 1.35rem; cursor: pointer; }
 .reaction-toggle { width: 52px; height: 52px; border-radius: 14px; font-size: 1.55rem; }
 .reaction-options { display: flex; gap: 5px; padding: 5px; border: 1px solid var(--theme-border); border-radius: 14px; background: var(--theme-surface); opacity: 0; pointer-events: none; transform: translateX(12px) scale(.8); transform-origin: right center; transition: opacity .2s ease, transform .2s ease; }
 .reaction-controls.is-open .reaction-options { opacity: 1; pointer-events: auto; transform: translateX(0) scale(1); }
 .reaction-options button { width: 42px; height: 42px; border: 0; box-shadow: none; background: transparent; font-size: 1.25rem; }
 .reaction-options button:disabled { cursor: wait; opacity: .45; }
+@media (max-width: 360px) {
+  .reaction-options { gap: 3px; padding: 4px; }
+  .reaction-options button { width: 36px; }
+}
 
 .presentation-page { height: 100vh; min-height: 0; overflow: hidden; background: var(--theme-bg); color: var(--theme-text); }
 .presentation-shell { position: relative; display: flex; height: 100vh; min-height: 0; flex-direction: column; overflow: hidden; width: min(1400px, 100%); margin: 0 auto; padding: clamp(8px, 2vh, 20px) clamp(10px, 3vw, 38px); }

@@ -1407,7 +1407,7 @@
       const waitingTeam = get('waiting-team');
       waitingTeam.hidden = !assigned;
       waitingTeam.className = `waiting-team ${state.player.team || ''}`;
-      waitingTeam.textContent = assigned ? `${state.player.team.toUpperCase()} TEAM` : '';
+      waitingTeam.textContent = assigned ? `${teamNames[state.player.team].toUpperCase()} TEAM` : '';
       if (shouldWait) {
         lastRenderedPlayerQuestionKey = '';
         return;

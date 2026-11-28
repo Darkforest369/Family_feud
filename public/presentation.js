@@ -12,7 +12,14 @@
     const text = document.createElement('span');
     text.textContent = String(message);
     toast.append(icon, text);
-    document.body.appendChild(toast);
+    let container = document.querySelector('.toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.className = 'toast-container';
+      document.body.appendChild(container);
+    }
+    container.insertBefore(toast, container.firstChild);
+    while (container.children.length > 2) container.lastElementChild.remove();
     window.setTimeout(() => {
       toast.classList.add('toast-leaving');
       window.setTimeout(() => toast.remove(), 300);

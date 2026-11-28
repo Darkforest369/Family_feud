@@ -12,7 +12,14 @@
     const text = document.createElement('span');
     text.textContent = String(message);
     toast.append(icon, text);
-    document.body.appendChild(toast);
+    let container = document.querySelector('.toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.className = 'toast-container';
+      document.body.appendChild(container);
+    }
+    container.insertBefore(toast, container.firstChild);
+    while (container.children.length > 2) container.lastElementChild.remove();
     window.setTimeout(() => {
       toast.classList.add('toast-leaving');
       window.setTimeout(() => toast.remove(), 300);
@@ -272,11 +279,11 @@
       pendingReveals.clear();
     }
 
-    function showMessage(text, target) {
+    function showMessage(text, target, type = 'success') {
       target = target || (current ? $('#message') : $('#host-error'));
       target.textContent = text;
       target.hidden = true;
-      if (text) window.showToast(text, 'success');
+      if (text) window.showToast(text, type);
     }
 
     function armInlineConfirmation(button, normalText, onConfirm) {
@@ -315,7 +322,7 @@
         await request(event, extra);
         showMessage(successMessage);
       } catch (error) {
-        showMessage(error.message);
+        showMessage(error.message, undefined, 'error');
       }
     }
 
@@ -703,7 +710,7 @@
         $('#create-room').disabled = false;
         $('#host-back-link').hidden = false;
         $('#host-leave').hidden = true;
-        showMessage(error.message);
+        showMessage(error.message, undefined, 'error');
         renderRoute();
       }
     }
@@ -725,7 +732,7 @@
         render(result.state);
         showMessage('');
       } catch (error) {
-        showMessage(error.message);
+        showMessage(error.message, undefined, 'error');
         button.disabled = false;
       }
     }
@@ -747,7 +754,7 @@
         $('#message').textContent = '';
         setRoute('');
       } catch (error) {
-        showMessage(error.message);
+        showMessage(error.message, undefined, 'error');
       }
     }
 
@@ -787,7 +794,7 @@
       if (!current || current.session) return;
       request('updateTeamNames', {
         teamNames: { blue: $('#blue-team-name').value, red: $('#red-team-name').value }
-      }).catch((error) => showMessage(error.message));
+      }).catch((error) => showMessage(error.message, undefined, 'error'));
     };
     $('#blue-team-name').addEventListener('input', updateTeamNames);
     $('#red-team-name').addEventListener('input', updateTeamNames);
@@ -800,7 +807,7 @@
         await request('setSoundState', { enabled });
       } catch (error) {
         updateSoundToggle(Boolean(current?.soundEnabled));
-        showMessage(error.message);
+        showMessage(error.message, undefined, 'error');
       } finally {
         toggle.disabled = false;
       }
@@ -818,7 +825,7 @@
         input.value = '';
         showMessage('');
       } catch (error) {
-        showMessage(error.message);
+        showMessage(error.message, undefined, 'error');
       } finally {
         button.disabled = false;
       }
@@ -961,7 +968,7 @@
         }
       } else if (event.target.closest('[data-delete-answer]')) {
         const answerIndex = Number(event.target.closest('[data-answer]').dataset.answer);
-        if (editorQuestions[index].answers.length <= 2) return showMessage('Each question needs at least two answers.', $('#editor-message'));
+        if (editorQuestions[index].answers.length <= 2) return showMessage('Each question needs at least two answers.', $('#editor-message'), 'error');
         editorQuestions[index].answers.splice(answerIndex, 1);
       } else return;
       $('#editor-message').hidden = true;
@@ -972,7 +979,7 @@
         const result = await request('updateQuestions', { questions: editorQuestions });
         render(result.state);
         showMessage('Question bank saved.', $('#editor-message'));
-      } catch (error) { showMessage(error.message, $('#editor-message')); }
+      } catch (error) { showMessage(error.message, $('#editor-message'), 'error'); }
     });
     function canonicalQuestionExport(questions = editorQuestions) {
       return questions.map((item, index) => {
@@ -1012,7 +1019,7 @@
       try {
         openExportModal();
       } catch (error) {
-        showMessage(error.message, $('#editor-message'));
+        showMessage(error.message, $('#editor-message'), 'error');
       }
     });
     $('#close-export').addEventListener('click', () => $('#export-modal').hidden = true);
@@ -1108,7 +1115,7 @@
       setOnline: (online) => {
         setConnection(connection, online);
         const message = 'Connection lost. Check your internet connection and try again.';
-        if (!online && !current && !$('#host-route').hidden) showMessage(message);
+        if (!online && !current && !$('#host-route').hidden) showMessage(message, undefined, 'error');
         else if (online && $('#host-error').textContent === message) showMessage('');
       },
       updateShareLink,

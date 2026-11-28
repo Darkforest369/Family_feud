@@ -1,6 +1,32 @@
 (() => {
   const socket = io();
   const $ = (selector) => document.querySelector(selector);
+  const animateToastReflow = (container, previousTops) => {
+    previousTops.forEach((previousTop, existing) => {
+      if (existing.parentElement !== container || existing.classList.contains('toast-expiring') ||
+        existing.classList.contains('toast-leaving')) return;
+      const offsetY = previousTop - existing.getBoundingClientRect().top;
+      if (!offsetY) return;
+      existing.style.transition = 'none';
+      existing.style.transform = `translateY(${offsetY}px)`;
+      existing.getBoundingClientRect();
+      window.requestAnimationFrame(() => {
+        existing.style.transition = '';
+        existing.style.transform = '';
+      });
+    });
+  };
+  const removeToastAfterExit = (toast) => {
+    window.setTimeout(() => {
+      const container = toast.parentElement;
+      if (!container) return;
+      const previousTops = new Map(Array.from(container.children)
+        .filter((existing) => existing !== toast)
+        .map((existing) => [existing, existing.getBoundingClientRect().top]));
+      toast.remove();
+      animateToastReflow(container, previousTops);
+    }, 300);
+  };
   window.showToast = function showToast(message, type = 'success') {
     const toast = document.createElement('div');
     const isError = type === 'error';
@@ -23,22 +49,36 @@
       existing.getBoundingClientRect().top
     ]));
     container.insertBefore(toast, container.firstChild);
-    while (container.children.length > 2) container.lastElementChild.remove();
+    const activeToasts = Array.from(container.children).filter((existing) =>
+      !existing.classList.contains('toast-expiring') &&
+      !existing.classList.contains('toast-leaving'));
+    const expiringToasts = new Set();
+    while (activeToasts.length > 2) expiringToasts.add(activeToasts.pop());
     previousTops.forEach((previousTop, existing) => {
-      if (!container.contains(existing) || existing.classList.contains('toast-leaving')) return;
+      if (existing.parentElement !== container || existing.classList.contains('toast-expiring') ||
+        existing.classList.contains('toast-leaving')) return;
       const offsetY = previousTop - existing.getBoundingClientRect().top;
-      if (!offsetY) return;
+      const isExpiring = expiringToasts.has(existing);
+      if (!offsetY && !isExpiring) return;
       existing.style.transition = 'none';
       existing.style.transform = `translateY(${offsetY}px)`;
+      if (isExpiring) existing.style.opacity = '1';
       existing.getBoundingClientRect();
       window.requestAnimationFrame(() => {
+        if (existing.parentElement !== container) return;
         existing.style.transition = '';
         existing.style.transform = '';
+        if (isExpiring) {
+          existing.style.opacity = '';
+          existing.classList.add('toast-expiring');
+          removeToastAfterExit(existing);
+        }
       });
     });
     window.setTimeout(() => {
+      if (!toast.parentElement || toast.classList.contains('toast-expiring')) return;
       toast.classList.add('toast-leaving');
-      window.setTimeout(() => toast.remove(), 300);
+      removeToastAfterExit(toast);
     }, 3000);
   };
   const themeTitles = {

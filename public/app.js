@@ -1274,6 +1274,47 @@
       });
     }
 
+    function renderPlayerAnswerBoard(question, questionChanged, answerBoard) {
+      const previousRevealed = new Set(
+        [...answerBoard.querySelectorAll('.player-answer-tile.revealed')]
+          .map((tile) => tile.dataset.answerIndex)
+      );
+      answerBoard.innerHTML = question.board.map((answer, index) => {
+        const ownerClass = answer.revealedBy === 'blue' ? 'blue'
+          : answer.revealedBy === 'red' ? 'red'
+            : 'unmatched';
+        const animateReveal = answer.revealed && !questionChanged &&
+          !previousRevealed.has(String(index));
+        const classes = `answer-tile player-answer-tile${answer.revealed ? ` revealed ${ownerClass}` : ''}${animateReveal ? ' player-reveal-pending' : ''}${questionChanged ? ' presentation-answer-enter' : ''}`;
+        const style = questionChanged ? ` style="animation-delay:${index * 0.1}s"` : '';
+        const face = animateReveal || !answer.revealed
+          ? '<span class="player-answer-placeholder" aria-label="Hidden answer">?</span>'
+          : `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>`;
+        return `<div class="${classes}"${style} data-answer-index="${index}">
+          <span class="answer-index">${index + 1}</span>
+          <div class="player-answer-flipper"><div class="player-answer-face">${face}</div></div>
+        </div>`;
+      }).join('');
+
+      answerBoard.querySelectorAll('.player-reveal-pending').forEach((tile) => {
+        const flipper = tile.querySelector('.player-answer-flipper');
+        const answer = question.board[Number(tile.dataset.answerIndex)];
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          flipper.innerHTML = `<div class="player-answer-face"><span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span></div>`;
+          tile.classList.remove('player-reveal-pending');
+          return;
+        }
+
+        flipper.addEventListener('transitionend', (event) => {
+          if (event.propertyName !== 'transform' || !tile.classList.contains('player-reveal-pending')) return;
+          flipper.innerHTML = `<div class="player-answer-face"><span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span></div>`;
+          tile.classList.remove('player-reveal-pending');
+          tile.classList.remove('player-reveal-turning');
+        }, { once: true });
+        window.requestAnimationFrame(() => tile.classList.add('player-reveal-turning'));
+      });
+    }
+
     function renderPlayerScreen(state, refs = null) {
       const get = (id) => refs ? refs.get(id) : $(`#${id}`);
       get('answer-input').disabled = Boolean(state.readOnly);
@@ -1336,15 +1377,7 @@
           get('player-question').classList.add('presentation-question-enter');
         }
         get('player-turn-status').textContent = 'Game in Progress. You are in Spectator Mode.';
-        get('player-answer-board').innerHTML = question.board.map((answer, index) => {
-          const owner = answer.revealedBy || null;
-          const ownerClass = owner === 'blue' ? 'blue' : owner === 'red' ? 'red' : 'unmatched';
-          const classes = answer.revealed
-            ? `answer-tile revealed ${ownerClass}${questionChanged ? ' presentation-answer-enter' : ''}`
-            : `answer-tile${questionChanged ? ' presentation-answer-enter' : ''}`;
-          const style = questionChanged ? ` style="animation-delay:${index * 0.1}s"` : '';
-          return `<div class="${classes}"${style}><span class="answer-index">${index + 1}</span>${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : '<span class="answer-hidden"></span><span class="answer-points">• • •</span>'}</div>`;
-        }).join('');
+        renderPlayerAnswerBoard(question, questionChanged, get('player-answer-board'));
       } else {
       get('team-badge').className = `team-badge ${state.player.team}`;
       get('team-badge').hidden = false;
@@ -1374,15 +1407,7 @@
       } else {
         status.textContent = `Question Points: ${question.accumulated}`;
       }
-      get('player-answer-board').innerHTML = question.board.map((answer, index) => {
-        const owner = answer.revealedBy || null;
-        const ownerClass = owner === 'blue' ? 'blue' : owner === 'red' ? 'red' : 'unmatched';
-        const classes = answer.revealed
-          ? `answer-tile revealed ${ownerClass}${questionChanged ? ' presentation-answer-enter' : ''}`
-          : `answer-tile${questionChanged ? ' presentation-answer-enter' : ''}`;
-        const style = questionChanged ? ` style="animation-delay:${index * 0.1}s"` : '';
-        return `<div class="${classes}"${style}><span class="answer-index">${index + 1}</span>${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : '<span class="answer-hidden"></span><span class="answer-points">• • •</span>'}</div>`;
-      }).join('');
+      renderPlayerAnswerBoard(question, questionChanged, get('player-answer-board'));
       const canSubmit = isActive && !hasSubmission;
       get('answer-form').hidden = !canSubmit;
       get('answer-locked').hidden = !(isActive && hasSubmission && question.status !== 'ended');

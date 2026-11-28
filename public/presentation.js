@@ -400,12 +400,14 @@
         : `answer-tile presentation-answer-tile${animateQuestion ? ' presentation-answer-enter' : ''}`;
       const entryDelay = animateQuestion ? ` style="animation-delay:${index * 0.1}s"` : '';
       return `<div class="${classes}"${entryDelay} data-answer-index="${index}">
-        <span class="answer-index">${index + 1}</span>
         <div class="presentation-answer-flipper">
-          <div class="presentation-answer-face">
-            ${animateReveal || !answer.revealed
-              ? '<span class="presentation-answer-placeholder" aria-label="Hidden answer">?</span>'
-              : `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>`}
+          <div class="presentation-answer-face presentation-answer-front">
+            <span class="answer-index">${index + 1}</span>
+            <span class="presentation-answer-placeholder" aria-label="Hidden answer">?</span>
+          </div>
+          <div class="presentation-answer-face presentation-answer-back">
+            <span class="answer-index">${index + 1}</span>
+            ${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : ''}
           </div>
         </div>
       </div>`;
@@ -413,17 +415,14 @@
 
     answerBoard.querySelectorAll('.presentation-reveal-pending').forEach((tile) => {
       const flipper = tile.querySelector('.presentation-answer-flipper');
-      const answer = question.answers[Number(tile.dataset.answerIndex)];
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reducedMotion) {
-        flipper.innerHTML = `<div class="presentation-answer-face"><span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span></div>`;
         tile.classList.remove('presentation-reveal-pending');
         return;
       }
 
       flipper.addEventListener('transitionend', (event) => {
         if (event.propertyName !== 'transform' || !tile.classList.contains('presentation-reveal-pending')) return;
-        flipper.innerHTML = `<div class="presentation-answer-face"><span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span></div>`;
         tile.classList.remove('presentation-reveal-pending');
         tile.classList.remove('presentation-reveal-turning');
       }, { once: true });

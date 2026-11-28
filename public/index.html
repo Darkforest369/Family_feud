@@ -53,6 +53,7 @@
           <p><strong>Judging:</strong> You are the sole judge. Accept ONE final answer per team. If they are right, click the tile. If wrong, add a strike.</p>
           <p><strong>The Yellow Tile:</strong> When you click an answer tile, it turns yellow for 2 seconds before revealing. If you misclicked, click it again to cancel! Once it turns Blue or Red, the answer is revealed to the room.</p>
           <p><strong>Strikes &amp; Steals:</strong> You set the maximum strikes per question in the Question Editor. When a team hits that limit, the other team gets a chance to steal.</p>
+          <p><strong>Pro-Tips &amp; Shortcuts:</strong> Speed up the game using your keyboard! Press keys <span class="keycap">1</span> to <span class="keycap">8</span> to reveal the corresponding answer, <span class="keycap">S</span> to add a strike, and <span class="keycap">Enter</span> or <span class="keycap">Space</span> to go to the next question.</p>
         </section>
         <section>
           <h3>For Players</h3>
@@ -83,7 +84,7 @@
         <p>Create a room, share the code, and let the teams roll in.</p>
         <div id="host-error" class="message" role="status" hidden></div>
         <div id="host-reconnecting" class="reconnecting-message" hidden>Reconnecting as host…</div>
-        <label class="test-mode-option"><input id="test-mode-toggle" type="checkbox"> Enable Testing Mode (Solo Play)</label>
+        <label class="test-mode-option" role="switch" aria-checked="false"><input id="test-mode-toggle" type="checkbox"><span class="toggle-track" aria-hidden="true"><span></span></span><span>Enable Testing Mode (Solo Play)</span></label>
         <button id="create-room" class="button button-primary">Create a room <span aria-hidden="true">→</span></button>
         <a id="host-back-link" class="host-back-link" href="/">Back to home</a>
       </section>
@@ -136,7 +137,7 @@
                 <button id="question-editor-open" class="button button-outline button-wide">Question editor</button>
                 <button id="remove-all-played" class="button button-outline button-wide" hidden>Remove all played players</button>
                 <button id="end-session" class="button button-outline button-wide" type="button" hidden>End round</button>
-                <button id="reset-room" class="button button-quiet button-wide">Reset room</button>
+                <button id="reset-room" class="button button-outline button-wide">Reset room</button>
               </div>
               <p class="small-note">Up to 10 connected players per round. Remove a finished group before inviting the next.</p>
             </section>
@@ -147,6 +148,10 @@
               <p class="eyebrow">Ready when you are</p>
               <h2>Set the teams.<br>Start the fun.</h2>
               <p>Start a round when at least four players are waiting. Odd players and extras stay in the room for the next round.</p>
+              <div id="team-name-editor" class="team-name-editor">
+                <label>Blue team name<input id="blue-team-name" maxlength="20" placeholder="Blue" autocomplete="off"></label>
+                <label>Red team name<input id="red-team-name" maxlength="20" placeholder="Red" autocomplete="off"></label>
+              </div>
             </div>
             <div id="board-view" class="panel board-view" hidden>
               <div class="board-topline"><span id="question-number" class="eyebrow">QUESTION 1</span><span id="board-mode" class="mode-tag">REGULAR TURN</span></div>
@@ -235,7 +240,7 @@
         </form>
         <div id="join-error" class="message" role="alert" hidden></div>
         <p id="join-note" class="small-note">Ask your host for the room code. Display names can repeat.</p>
-        <a class="join-back-link" href="/">Back to home</a>
+        <a class="join-back-link button button-dark button-wide" href="/">Back to home</a>
       </section>
       <section id="player-view" class="player-view" hidden>
         <div class="player-topline"><span id="player-room-code" class="eyebrow">ROOM -----</span><button id="leave-room" class="text-link">Leave room</button></div>

@@ -1,6 +1,22 @@
 (() => {
   const socket = io();
   const $ = (selector) => document.querySelector(selector);
+  window.showToast = function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast-notification toast-${type === 'error' ? 'error' : 'success'}`;
+    const icon = document.createElement('span');
+    icon.className = 'toast-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = type === 'error' ? '✖' : '✔';
+    const text = document.createElement('span');
+    text.textContent = String(message);
+    toast.append(icon, text);
+    document.body.appendChild(toast);
+    window.setTimeout(() => {
+      toast.classList.add('toast-leaving');
+      window.setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  };
   const themeTitles = {
     default: 'Family Feud',
     christmas: 'Christmas Feud',
@@ -34,6 +50,11 @@
   let previousAudioRevealed = null;
   let previousAudioFinalScore = false;
   let soundEnabled = false;
+  let currentTeamNames = { blue: 'Blue', red: 'Red' };
+  let winningParticles = null;
+  function teamName(team) {
+    return currentTeamNames[team] || (team === 'blue' ? 'Blue' : 'Red');
+  }
 
   function playSound(name) {
     if (!soundEnabled) return;
@@ -96,6 +117,53 @@
     return id;
   }
 
+  function startWinningParticles(winner) {
+    if (winningParticles) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'particle-canvas winning-particles';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    const context = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+    const teamColor = winner === 'blue' ? '#2E7DD1' : winner === 'red' ? '#D13B3B' : '#FFD700';
+    const colors = ['#FFD700', '#FFF1A8', teamColor];
+    let particles = [];
+    function draw() {
+      context.clearRect(0, 0, width, height);
+      if (particles.length < 50 && Math.random() < 0.32) {
+        particles.push({
+          x: Math.random() * width, y: -10,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: 0.35 + Math.random() * 0.5,
+          radius: 2 + Math.random() * 3,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+      particles = particles.filter((particle) => particle.y < height * 0.55);
+      particles.forEach((particle) => {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        context.globalAlpha = Math.max(0, 0.85 * (1 - particle.y / (height * 0.55)));
+        context.fillStyle = particle.color;
+        context.beginPath();
+        context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+        context.fill();
+      });
+      context.globalAlpha = 1;
+      winningParticles.frame = window.requestAnimationFrame(draw);
+    }
+    winningParticles = { canvas, frame: 0 };
+    draw();
+  }
+
+  function stopWinningParticles() {
+    if (!winningParticles) return;
+    window.cancelAnimationFrame(winningParticles.frame);
+    winningParticles.canvas.remove();
+    winningParticles = null;
+  }
+
   function updateJoinInfo(code) {
     $('#presentation-room-code').textContent = code;
     const joinUrl = new URL('/', publicBase || window.location.origin);
@@ -107,8 +175,9 @@
 
   function showError(message) {
     const error = $('#presentation-error');
-    error.textContent = message;
-    error.hidden = !message;
+    error.textContent = '';
+    error.hidden = true;
+    if (message) window.showToast(message, 'error');
   }
 
   function renderStrikes(question) {
@@ -176,8 +245,8 @@
     activeTeamBanner.hidden = !isActive;
     activeTeamBanner.className = `presentation-active-team${isActive ? ` ${activeTeam}` : ''}${question?.status === 'steal' ? ' steal' : ''}`;
     activeTeamBanner.textContent = !isActive ? '' : question.status === 'steal'
-      ? `STEAL ATTEMPT: ${activeTeam.toUpperCase()} TEAM`
-      : `${activeTeam.toUpperCase()} TEAM IS ANSWERING`;
+      ? `STEAL ATTEMPT: ${teamName(activeTeam).toUpperCase()} TEAM`
+      : `${teamName(activeTeam).toUpperCase()} TEAM IS ANSWERING`;
   }
 
   function render(state) {
@@ -187,6 +256,12 @@
     roomCode = state.code;
     localStorage.setItem(presentationKey, roomCode);
     const themeId = applyTheme(state.themeId);
+    const teamNames = state.teamNames || { blue: 'Blue', red: 'Red' };
+    currentTeamNames = teamNames;
+    document.querySelector('.presentation-scoreboard .score-blue .team-label').textContent = teamNames.blue.toUpperCase();
+    document.querySelector('.presentation-scoreboard .score-red .team-label').textContent = teamNames.red.toUpperCase();
+    $('#presentation-final-blue').querySelector('.presentation-final-label').textContent = teamNames.blue.toUpperCase();
+    $('#presentation-final-red').querySelector('.presentation-final-label').textContent = teamNames.red.toUpperCase();
     $('#presentation-theme-name').textContent = themeNames[themeId];
     updateJoinInfo(roomCode);
     const scores = state.roundScores || { blue: 0, red: 0 };
@@ -224,10 +299,12 @@
       $('#presentation-final-blue').classList.toggle('is-loser', winner === 'red');
       $('#presentation-final-red').classList.toggle('is-winner', winner === 'red');
       $('#presentation-final-red').classList.toggle('is-loser', winner === 'blue');
+      startWinningParticles(winner);
       return;
     }
 
     $('#presentation-final').hidden = true;
+    stopWinningParticles();
     $('#presentation-game').hidden = false;
     const questionText = question?.text || 'Waiting for the host to start a question';
     const answerBoard = $('#presentation-answer-board');
@@ -246,7 +323,7 @@
     submissionBox.hidden = !question?.submission;
     submissionBox.className = `presentation-submission${question?.submission ? ` ${question.submission.team}` : ''}`;
     submissionBox.textContent = question?.submission
-      ? `${question.submission.team.toUpperCase()} TEAM SUBMITTED: "${question.submission.text}"`
+      ? `${teamName(question.submission.team).toUpperCase()} TEAM SUBMITTED: "${question.submission.text}"`
       : '';
     answerBoard.innerHTML = (question?.answers || []).map((answer, index) => {
       const ownerClass = answer.revealedBy === 'blue' ? 'blue'

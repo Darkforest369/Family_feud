@@ -1,6 +1,22 @@
 (() => {
   const socket = io();
   const $ = (selector) => document.querySelector(selector);
+  window.showToast = function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast-notification toast-${type === 'error' ? 'error' : 'success'}`;
+    const icon = document.createElement('span');
+    icon.className = 'toast-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = type === 'error' ? '✖' : '✔';
+    const text = document.createElement('span');
+    text.textContent = String(message);
+    toast.append(icon, text);
+    document.body.appendChild(toast);
+    window.setTimeout(() => {
+      toast.classList.add('toast-leaving');
+      window.setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  };
   const userAgent = navigator.userAgent || '';
   const isMobileOrTablet = /Android|iPhone|iPad|iPod|Mobile|Tablet|IEMobile|Windows Phone/i.test(userAgent) ||
     (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1) ||
@@ -52,6 +68,59 @@
   }
   let landingThemeId = localStorage.getItem('ff_landing_theme') || 'default';
   landingThemeId = applyTheme(landingThemeId);
+  let landingParticles = null;
+  function setLandingParticles(themeId) {
+    if (landingParticles) {
+      window.cancelAnimationFrame(landingParticles.frame);
+      landingParticles.canvas.remove();
+      landingParticles = null;
+    }
+    if (!['christmas', 'easter'].includes(themeId)) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'particle-canvas landing-particles';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    const context = canvas.getContext('2d');
+    let particles = [];
+    let width = 0;
+    let height = 0;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    const colors = themeId === 'christmas'
+      ? ['rgba(255,255,255,0.9)']
+      : ['rgba(180,120,220,0.75)', 'rgba(160,220,190,0.75)', 'rgba(205,180,255,0.75)'];
+    function draw() {
+      context.clearRect(0, 0, width, height);
+      if (particles.length < 55 && Math.random() < 0.35) {
+        particles.push({
+          x: Math.random() * width, y: -10,
+          vx: (Math.random() - 0.5) * 0.25,
+          vy: 0.35 + Math.random() * 0.45,
+          radius: themeId === 'christmas' ? 2 + Math.random() * 2 : 3 + Math.random() * 3,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+      particles = particles.filter((particle) => particle.y < height * 0.5);
+      particles.forEach((particle) => {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        context.globalAlpha = Math.max(0, 0.8 * (1 - particle.y / (height * 0.5)));
+        context.fillStyle = particle.color;
+        context.beginPath();
+        context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+        context.fill();
+      });
+      context.globalAlpha = 1;
+      landingParticles.frame = window.requestAnimationFrame(draw);
+    }
+    landingParticles = { canvas, frame: 0 };
+    draw();
+  }
+  setLandingParticles(landingThemeId);
 
   function renderThemePicker() {
     $('#theme-picker').innerHTML = Object.values(THEMES).map((theme) => `
@@ -74,6 +143,7 @@
     landingThemeId = applyTheme(card.dataset.themeChoice);
     localStorage.setItem('ff_landing_theme', landingThemeId);
     renderThemePicker();
+    setLandingParticles(landingThemeId);
   });
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -172,6 +242,13 @@
     $('#landing-view').hidden = Boolean(route);
     $('#host-route').hidden = route !== 'host';
     $('#join-route').hidden = route !== 'join';
+    if (route) {
+      if (landingParticles) {
+        window.cancelAnimationFrame(landingParticles.frame);
+        landingParticles.canvas.remove();
+        landingParticles = null;
+      }
+    }
     if (!route) applyTheme(landingThemeId);
     if (route === 'join' && params.room) $('#room-input').value = params.room.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
     if (!savedHost.code && !savedPlayer.code && route === 'host') $('#create-panel').hidden = false;
@@ -197,7 +274,27 @@
     function showMessage(text, target) {
       target = target || (current ? $('#message') : $('#host-error'));
       target.textContent = text;
-      target.hidden = !text;
+      target.hidden = true;
+      if (text) window.showToast(text, 'success');
+    }
+
+    function armInlineConfirmation(button, normalText, onConfirm) {
+      if (button.dataset.confirming === 'true') {
+        window.clearTimeout(Number(button.dataset.confirmTimer));
+        button.dataset.confirming = 'false';
+        button.textContent = normalText;
+        button.classList.remove('confirming');
+        onConfirm();
+        return;
+      }
+      button.dataset.confirming = 'true';
+      button.textContent = 'Click again to confirm';
+      button.classList.add('confirming');
+      button.dataset.confirmTimer = String(window.setTimeout(() => {
+        button.dataset.confirming = 'false';
+        button.textContent = normalText;
+        button.classList.remove('confirming');
+      }, 2000));
     }
 
     function request(event, extra = {}) {
@@ -257,12 +354,24 @@
       $('#preview-red-screen').hidden = !state.isTestMode;
       $('#room-code').textContent = state.code;
       $('#room-theme-name').textContent = THEMES[themeId].name;
+      const teamNames = state.teamNames || { blue: 'Blue', red: 'Red' };
+      if (document.activeElement !== $('#blue-team-name')) $('#blue-team-name').value = teamNames.blue;
+      if (document.activeElement !== $('#red-team-name')) $('#red-team-name').value = teamNames.red;
+      const namesLocked = Boolean(state.session);
+      $('#blue-team-name').disabled = namesLocked;
+      $('#red-team-name').disabled = namesLocked;
+      $('#team-name-editor').hidden = Boolean(state.session);
       updateShareLink();
       const roundScores = state.roundScores || { blue: 0, red: 0 };
       $('#blue-total').textContent = roundScores.blue;
       $('#red-total').textContent = roundScores.red;
       const roundNumber = state.session?.number ?? Math.max(0, state.sessionNumber || 0);
-      $('#session-scoreline').textContent = `Round ${roundNumber} — Blue ${roundScores.blue} / Red ${roundScores.red}`;
+      $('#session-scoreline').textContent = `Round ${roundNumber} — ${teamName('blue')} ${roundScores.blue} / ${teamName('red')} ${roundScores.red}`;
+      document.querySelector('.score-blue .team-label').textContent = teamName('blue').toUpperCase();
+      document.querySelector('.score-red .team-label').textContent = teamName('red').toUpperCase();
+      const legendItems = document.querySelectorAll('.legend-item');
+      if (legendItems[0]) legendItems[0].lastChild.textContent = ` ${teamName('blue')} said`;
+      if (legendItems[1]) legendItems[1].lastChild.textContent = ` ${teamName('red')} said`;
       $('#player-count').textContent = `${state.players.length} ${state.players.length === 1 ? 'player' : 'players'}`;
       $('#players-heading-count').textContent = state.players.length;
       $('#session-label').textContent = state.session ? `ROUND ${state.session.number}` : 'NO ROUND';
@@ -274,6 +383,10 @@
       renderHistory();
       renderSubmissionLog();
       renderRoute();
+    }
+
+    function teamName(team) {
+      return current?.teamNames?.[team] || (team === 'blue' ? 'Blue' : 'Red');
     }
 
     function renderPlayers() {
@@ -289,7 +402,12 @@
       list.innerHTML = current.players.map((player) => {
         const inSession = session?.playerIds.includes(player.id);
         const canSwap = session?.status === 'ready' && inSession;
-        const team = player.team ? `<span class="team-mini ${player.team}">${player.team.toUpperCase()}</span>` : '<span>WAITING</span>';
+        const spectator = player.team === null && Boolean(session?.question);
+        const team = spectator
+          ? '<span class="spectator-mark">SPECTATOR</span>'
+          : player.team
+            ? `<span class="team-mini ${player.team}">${teamName(player.team).toUpperCase()}</span>`
+            : '<span>WAITING</span>';
         const played = player.played ? '<span class="played-mark">PLAYED</span>' : '';
         const simulated = player.simulated ? '<span class="simulated-mark">SIMULATED</span>' : '';
         return `<div class="player-row">
@@ -313,22 +431,25 @@
       $('#end-session').hidden = !session;
       $('#ready-view').hidden = Boolean(question);
       $('#ready-view').querySelector('p:not(.eyebrow):not(.ready-ornament)').textContent = current.isTestMode
-        ? 'Start a solo test round anytime; when no players are waiting, simulated Blue and Red players fill both teams.'
+        ? `Start a solo test round anytime; when no players are waiting, simulated ${teamName('blue')} and ${teamName('red')} players fill both teams.`
         : 'Start a round when at least four players are waiting. Odd players and extras stay in the room for the next round.';
       $('#board-view').hidden = !question || (session?.status === 'complete' && !finalScoreShown);
       $('#final-score').hidden = session?.status !== 'complete';
       $('#round-complete-note').hidden = !finalScoreShown;
       if (session?.status === 'complete') {
-        $('#final-copy').textContent = `Round ${session.number} finished ${session.scores.blue}–${session.scores.red}.`;
+        $('#final-copy').textContent = `Round ${session.number}: ${teamName('blue')} ${session.scores.blue}–${teamName('red')} ${session.scores.red}.`;
       }
       if (!question) return;
 
       $('#question-number').textContent = `QUESTION ${session.questionIndex + 1} OF ${session.questionCount}`;
       $('#question-text').textContent = question.text;
+      $('#question-text').classList.remove('presentation-question-enter');
+      void $('#question-text').offsetWidth;
+      $('#question-text').classList.add('presentation-question-enter');
       $('#board-mode').textContent = question.status === 'steal' ? 'STEAL ATTEMPT' : question.status === 'ended' ? 'QUESTION COMPLETE' : 'REGULAR TURN';
       $('#board-mode').classList.toggle('steal', question.status === 'steal');
       $('#active-team').className = `active-team ${question.activeTeam}`;
-      $('#active-team').lastElementChild.textContent = `${question.activeTeam.toUpperCase()} TEAM ${question.status === 'steal' ? '· STEAL' : '· ACTIVE'}`;
+      $('#active-team').lastElementChild.textContent = `${teamName(question.activeTeam).toUpperCase()} TEAM ${question.status === 'steal' ? '· STEAL' : '· ACTIVE'}`;
       $('#question-points').textContent = question.accumulated;
       const answerBoard = $('#answer-board');
       const questionKey = `${session.number}:${session.questionIndex}`;
@@ -343,9 +464,10 @@
         const owner = revealed ? (question.revealedBy?.[index] ?? null) : null;
         const ownerClass = owner === 'blue' ? 'blue' : owner === 'red' ? 'red' : 'unmatched';
         const animateReveal = revealed && isSameQuestion && !previousRevealed.has(String(index));
-        const classes = `answer-tile host-answer-tile${revealed ? ` revealed ${ownerClass}` : ''}${pending ? ' pending-reveal' : ''}${animateReveal ? ' host-answer-reveal' : ''}`;
+        const classes = `answer-tile host-answer-tile${revealed ? ` revealed ${ownerClass}` : ''}${pending ? ' pending-reveal' : ''}${animateReveal ? ' host-answer-reveal' : ''}${!isSameQuestion ? ' presentation-answer-enter' : ''}`;
+        const style = !isSameQuestion ? ` style="animation-delay:${index * 0.1}s"` : '';
         const indicator = revealed ? '✓' : '✗';
-        return `<button class="${classes}" type="button" data-reveal-answer="${index}" aria-label="${pending ? 'Pending reveal, click again to cancel' : revealed ? 'Revealed' : 'Unrevealed'} answer ${index + 1}: ${escape(answer.text)}, ${answer.points} points">
+        return `<button class="${classes}" type="button"${style} data-reveal-answer="${index}" aria-label="${pending ? 'Pending reveal, click again to cancel' : revealed ? 'Revealed' : 'Unrevealed'} answer ${index + 1}: ${escape(answer.text)}, ${answer.points} points">
           <span class="answer-index">${index + 1}</span>
           <span class="answer-state ${revealed ? 'is-revealed' : 'is-hidden'}" aria-hidden="true">${indicator}</span>
           <span class="answer-copy">${escape(answer.text)}</span>
@@ -356,6 +478,7 @@
       ['blue', 'red'].forEach((team) => {
         const element = $(`#${team}-strikes`);
         element.className = `strike-team ${team}`;
+        element.querySelector('b').textContent = teamName(team).toUpperCase();
         const maxStrikes = question.maxStrikes ?? 3;
         const count = Number(question.strikes[team]) || 0;
         element.setAttribute('aria-label', `${team.toUpperCase()} team: ${count} of ${maxStrikes} strikes`);
@@ -441,12 +564,12 @@
       const historyContent = $('#round-history');
       historyPanel.hidden = !pastRounds.length;
       historyContent.innerHTML = pastRounds.length
-        ? pastRounds.map((round) => `<div class="round-history-item">Round ${round.roundNumber} — Blue ${round.blue} / Red ${round.red} (${round.questionCount} question${round.questionCount === 1 ? '' : 's'})</div>`).join('')
+        ? pastRounds.map((round) => `<div class="round-history-item">Round ${round.roundNumber} — ${escape(teamName('blue'))} ${round.blue} / ${escape(teamName('red'))} ${round.red} (${round.questionCount} question${round.questionCount === 1 ? '' : 's'})</div>`).join('')
         : '';
       if (!current.session && current.history.length) {
         const latest = current.history[current.history.length - 1];
         $('#final-score').hidden = false;
-        $('#final-copy').textContent = `Round ${latest.number} finished ${latest.blue}–${latest.red}.`;
+        $('#final-copy').textContent = `Round ${latest.number}: ${teamName('blue')} ${latest.blue}–${teamName('red')} ${latest.red}.`;
       } else if (!current.session) {
         $('#final-score').hidden = true;
       }
@@ -651,6 +774,17 @@
     }
 
     $('#create-room').addEventListener('click', create);
+    $('#test-mode-toggle').addEventListener('change', () => {
+      $('#test-mode-toggle').closest('.test-mode-option').setAttribute('aria-checked', String($('#test-mode-toggle').checked));
+    });
+    const updateTeamNames = () => {
+      if (!current || current.session) return;
+      request('updateTeamNames', {
+        teamNames: { blue: $('#blue-team-name').value, red: $('#red-team-name').value }
+      }).catch((error) => showMessage(error.message));
+    };
+    $('#blue-team-name').addEventListener('input', updateTeamNames);
+    $('#red-team-name').addEventListener('input', updateTeamNames);
     $('#host-sound-toggle').addEventListener('click', async () => {
       const toggle = $('#host-sound-toggle');
       const enabled = toggle.getAttribute('aria-checked') !== 'true';
@@ -684,19 +818,45 @@
       }
     });
     $('#end-session').addEventListener('click', () => {
-      if (confirm('End the round now? The current round score will be frozen to round history and reset to 0–0.')) act('endSession');
+      armInlineConfirmation($('#end-session'), 'End round', () => act('endSession'));
     });
     $('#reset-room').addEventListener('click', () => {
-      if (confirm('Reset the room? This clears players and all scores but keeps the question bank and theme.')) act('resetRoom');
+      armInlineConfirmation($('#reset-room'), 'Reset room', () => act('resetRoom'));
     });
     $('#host-leave').addEventListener('click', leave);
     $('#preview-blue-screen').addEventListener('click', () => openPreview('blue'));
     $('#preview-red-screen').addEventListener('click', () => openPreview('red'));
+    document.addEventListener('keydown', (event) => {
+      const tag = event.target?.tagName?.toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) return;
+      if (/^[1-8]$/.test(event.key)) {
+        const question = current?.session?.question;
+        if (!question || !['playing', 'steal'].includes(question.status)) return;
+        event.preventDefault();
+        act('revealAnswer', { index: Number(event.key) - 1 });
+      } else if (event.key.toLowerCase() === 's') {
+        const question = current?.session?.question;
+        if (!question || !['playing', 'steal'].includes(question.status)) return;
+        event.preventDefault();
+        act('addStrike');
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        const next = $('#next-question');
+        const final = $('#show-final-score');
+        if (next && !next.hidden) {
+          event.preventDefault();
+          next.click();
+        } else if (final && !final.hidden) {
+          event.preventDefault();
+          final.click();
+        }
+      }
+    });
+
     $('#players-list').addEventListener('click', (event) => {
       const swap = event.target.closest('[data-swap]');
       const remove = event.target.closest('[data-remove]');
       if (swap) act('swapTeam', { playerId: swap.dataset.swap });
-      if (remove && confirm('Remove this player from the room?')) act('removePlayer', { playerId: remove.dataset.remove });
+      if (remove) act('removePlayer', { playerId: remove.dataset.remove });
     });
     $('#remove-all-played').addEventListener('click', () => act('removeAllPlayedPlayers', {}, 'Played players removed.'));
     $('#answer-board').addEventListener('click', (event) => {
@@ -744,9 +904,9 @@
     $('#copy-link').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText($('#join-url').href);
-        showMessage('Join link copied.');
+        window.showToast('Link Copied to Clipboard!', 'success');
       } catch (error) {
-        showMessage(`Could not copy the link: ${error.message}`);
+        window.showToast(`Could not copy the link: ${error.message}`, 'error');
       }
     });
     $('#question-editor-open').addEventListener('click', openEditor);
@@ -862,6 +1022,7 @@
           if (!success) throw new Error('copy failed');
         }
         setExportMessage('Copied!');
+        window.showToast('JSON Copied to Clipboard!', 'success');
         window.setTimeout(() => setExportMessage(''), 2000);
       } catch (error) {
         $('#export-json').focus();
@@ -907,27 +1068,29 @@
       reader.onload = () => {
         try {
           importQuestionText(typeof reader.result === 'string' ? reader.result : '');
+          window.showToast('Questions imported successfully!', 'success');
         } catch (error) {
-          showMessage(`Could not import JSON: ${error.message}`, $('#editor-message'));
+          window.showToast('Invalid JSON file.', 'error');
         } finally {
           event.target.value = '';
         }
       };
       reader.onerror = () => {
-        showMessage(`Could not read JSON file: ${reader.error?.message || 'FileReader failed.'}`, $('#editor-message'));
+        window.showToast('Invalid JSON file.', 'error');
         event.target.value = '';
       };
       try {
         reader.readAsText(file);
       } catch (error) {
-        showMessage(`Could not read JSON file: ${error.message}`, $('#editor-message'));
+        window.showToast('Invalid JSON file.', 'error');
         event.target.value = '';
       }
     });
     $('#import-pasted').addEventListener('click', async () => {
       try {
         await importQuestionText($('#import-text').value);
-      } catch (error) { showMessage(`Could not import JSON: ${error.message}`, $('#editor-message')); }
+        window.showToast('Questions imported successfully!', 'success');
+      } catch (error) { window.showToast('Invalid JSON file.', 'error'); }
     });
     socket.on('hostState', render);
 
@@ -1001,7 +1164,8 @@
     function showError(text) {
       const target = $('#player-view').hidden ? $('#join-error') : $('#player-notice');
       target.textContent = text;
-      target.hidden = !text;
+      target.hidden = true;
+      if (text) window.showToast(text, 'error');
     }
 
     function join(code, name, playerId = '') {
@@ -1049,16 +1213,26 @@
       get('waiting-red').textContent = roundScores.red;
       get('game-blue').textContent = roundScores.blue;
       get('game-red').textContent = roundScores.red;
+      const teamNames = state.teamNames || { blue: 'Blue', red: 'Red' };
+      const blueName = teamNames.blue;
+      const redName = teamNames.red;
+      get('waiting-blue').parentElement.firstChild.textContent = `${blueName} `;
+      get('waiting-red').parentElement.firstChild.textContent = `${redName} `;
+      get('game-blue').parentElement.firstChild.textContent = `${blueName} `;
+      get('game-red').parentElement.firstChild.textContent = `${redName} `;
 
       const question = state.session?.question;
       const assigned = Boolean(state.player.team);
       const inSession = assigned && state.session?.teams?.[state.player.team]?.includes(state.player.id);
-      const shouldWait = !state.session || !inSession || !question;
+      const spectator = Boolean(state.isSpectator);
+      const shouldWait = !state.session || (!spectator && (!inSession || !question));
       get('player-waiting').hidden = !shouldWait;
       get('player-game').hidden = shouldWait;
       const waitingMessage = !state.session
         ? 'Waiting for the host to start'
-        : state.session.status === 'complete'
+        : spectator
+          ? 'Game in Progress. You are in Spectator Mode. You will be added to a team in the next round.'
+          : state.session.status === 'complete'
           ? 'Round complete. Waiting for the host to finish.'
           : inSession && state.session.status === 'ready'
             ? 'Teams are set. The host will start the first question.'
@@ -1070,17 +1244,38 @@
       waitingTeam.textContent = assigned ? `${state.player.team.toUpperCase()} TEAM` : '';
       if (shouldWait) return;
 
+      if (spectator) {
+        get('team-badge').hidden = true;
+        get('answer-form').hidden = true;
+        get('answer-locked').hidden = true;
+        get('player-session-label').textContent = `Round ${state.session.number} — ${teamNames.blue} ${roundScores.blue} / ${teamNames.red} ${roundScores.red}`;
+        get('player-question').textContent = question.text;
+        get('player-question').classList.remove('presentation-question-enter');
+        void get('player-question').offsetWidth;
+        get('player-question').classList.add('presentation-question-enter');
+        get('player-turn-status').textContent = 'Game in Progress. You are in Spectator Mode.';
+        get('player-answer-board').innerHTML = question.board.map((answer, index) => {
+          const owner = answer.revealedBy || null;
+          const ownerClass = owner === 'blue' ? 'blue' : owner === 'red' ? 'red' : 'unmatched';
+          const classes = answer.revealed ? `answer-tile revealed ${ownerClass} presentation-answer-enter` : 'answer-tile presentation-answer-enter';
+          return `<div class="${classes}" style="animation-delay:${index * 0.1}s"><span class="answer-index">${index + 1}</span>${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : '<span class="answer-hidden"></span><span class="answer-points">• • •</span>'}</div>`;
+        }).join('');
+      } else {
       get('team-badge').className = `team-badge ${state.player.team}`;
-      get('team-badge').textContent = `${state.player.team.toUpperCase()} TEAM`;
-      get('player-session-label').textContent = `Round ${state.session.number} — Blue ${roundScores.blue} / Red ${roundScores.red}`;
+      get('team-badge').hidden = false;
+      get('team-badge').textContent = `${teamNames[state.player.team].toUpperCase()} TEAM`;
+      get('player-session-label').textContent = `Round ${state.session.number} — ${teamNames.blue} ${roundScores.blue} / ${teamNames.red} ${roundScores.red}`;
       get('player-question').textContent = question.text;
+      get('player-question').classList.remove('presentation-question-enter');
+      void get('player-question').offsetWidth;
+      get('player-question').classList.add('presentation-question-enter');
       const isActive = question.activeTeam === state.player.team && ['playing', 'steal'].includes(question.status);
       const hasSubmission = question.submissionReceived;
       const status = get('player-turn-status');
       status.className = 'player-turn-status';
       if (question.status === 'ended') {
         const winner = question.awardedTeam || question.activeTeam;
-        const winningTeam = winner === 'blue' ? 'Blue Team' : 'Red Team';
+        const winningTeam = winner === 'blue' ? `${teamNames.blue} Team` : `${teamNames.red} Team`;
         status.textContent = `${winningTeam} wins this question, gaining ${question.accumulated} points`;
       } else if (question.status === 'steal' && !isActive) {
         status.textContent = 'Opposing Team Stealing';
@@ -1095,12 +1290,13 @@
       get('player-answer-board').innerHTML = question.board.map((answer, index) => {
         const owner = answer.revealedBy || null;
         const ownerClass = owner === 'blue' ? 'blue' : owner === 'red' ? 'red' : 'unmatched';
-        const classes = answer.revealed ? `answer-tile revealed ${ownerClass}` : 'answer-tile';
-        return `<div class="${classes}"><span class="answer-index">${index + 1}</span>${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : '<span class="answer-hidden"></span><span class="answer-points">• • •</span>'}</div>`;
+        const classes = answer.revealed ? `answer-tile revealed ${ownerClass} presentation-answer-enter` : 'answer-tile presentation-answer-enter';
+        return `<div class="${classes}" style="animation-delay:${index * 0.1}s"><span class="answer-index">${index + 1}</span>${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : '<span class="answer-hidden"></span><span class="answer-points">• • •</span>'}</div>`;
       }).join('');
       const canSubmit = isActive && !hasSubmission;
       get('answer-form').hidden = !canSubmit;
       get('answer-locked').hidden = !(isActive && hasSubmission && question.status !== 'ended');
+      }
     }
 
     function startPreview(code, team) {

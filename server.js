@@ -283,6 +283,7 @@ function hostSnapshot(room) {
   return {
     code: room.code,
     themeId: room.themeId,
+    teamNames: room.teamNames,
     isTestMode: room.isTestMode,
     soundEnabled: room.soundEnabled,
     players: [...room.players.values()].map((player) => ({
@@ -292,6 +293,7 @@ function hostSnapshot(room) {
       connected: player.connected,
       simulated: Boolean(player.isDummy),
       played: room.playedPlayerIds.has(player.id),
+      spectator: player.team === null && Boolean(session?.question),
       waiting: !session || !session.playerIds.includes(player.id)
     })),
     questions: room.questions,
@@ -333,6 +335,8 @@ function hostSnapshot(room) {
 
 function playerSnapshot(room, player, readOnly = false) {
   const session = room.session;
+  const isSpectator = player.team === null && Boolean(session?.question) &&
+    ['playing', 'steal', 'question-ended'].includes(session.question.status);
   let question = null;
   if (session?.question) {
     const current = session.question;
@@ -356,7 +360,9 @@ function playerSnapshot(room, player, readOnly = false) {
   return {
     code: room.code,
     themeId: room.themeId,
+    teamNames: room.teamNames,
     player: { id: player.id, name: player.name, team: player.team, connected: player.connected },
+    isSpectator,
     roundScores: room.roundScores,
     readOnly,
     session: session ? {
@@ -377,6 +383,7 @@ function presentationSnapshot(room) {
   return {
     code: room.code,
     themeId: room.themeId,
+    teamNames: room.teamNames,
     soundEnabled: room.soundEnabled,
     roundScores: room.roundScores,
     sessionNumber: room.sessionNumber,
@@ -559,7 +566,7 @@ function awardMatch(room, submission, index) {
   question.typingPlayerId = null;
   if (question.status === 'steal') {
     revealUnclaimedAnswers(question);
-    finishQuestion(room, question.activeTeam, `${answer.text} is correct. ${question.activeTeam === 'blue' ? 'Blue' : 'Red'} steals ${question.accumulated} points.`);
+    finishQuestion(room, question.activeTeam, `${answer.text} is correct. ${room.teamNames[question.activeTeam]} steals ${question.accumulated} points.`);
     return;
   }
   question.result = `${answer.text} is correct for ${answer.points} points.`;
@@ -640,6 +647,7 @@ function createRoom(requestedThemeId, isTestMode = false) {
     themeId,
     isTestMode,
     soundEnabled: false,
+    teamNames: { blue: 'Blue', red: 'Red' },
     hostToken: crypto.randomBytes(24).toString('hex'),
     players: new Map(),
     playedPlayerIds: new Set(),
@@ -718,6 +726,9 @@ io.on('connection', (socket) => {
         id: crypto.randomUUID(), name: cleanName, team: null,
         socketId: socket.id, connected: true
       };
+      if (room.session?.question && ['playing', 'steal'].includes(room.session.question.status)) {
+        player.team = null;
+      }
       room.players.set(player.id, player);
     }
     socket.data.player = { code: room.code, id: player.id };
@@ -832,6 +843,17 @@ io.on('connection', (socket) => {
   });
 
   const hostEvents = {
+    updateTeamNames: ({ code, token, teamNames }) => hostAction(socket, { code, token }, (room) => {
+      if (room.session) fail('Team names are locked once the round has started.');
+      if (!teamNames || typeof teamNames !== 'object') fail('Team names are required.');
+      const blue = String(teamNames.blue ?? '').trim().slice(0, 20);
+      const red = String(teamNames.red ?? '').trim().slice(0, 20);
+      room.teamNames = {
+        blue: blue || 'Blue',
+        red: red || 'Red'
+      };
+      return {};
+    }),
     setSoundState: ({ code, token, enabled }) => hostAction(socket, { code, token }, (room) => {
       if (typeof enabled !== 'boolean') fail('Sound state must be a boolean.');
       room.soundEnabled = enabled;
@@ -843,7 +865,7 @@ io.on('connection', (socket) => {
       if (room.questions.length === 0) fail('Add at least 1 question in the Question Editor before starting a round.');
       const waiting = [...room.players.values()].filter((player) => !player.team && player.connected);
       if (room.isTestMode && waiting.length === 0) {
-        ['Blue 1', 'Red 1', 'Blue 2', 'Red 2'].forEach((name) => {
+        [`${room.teamNames.blue} 1`, `${room.teamNames.red} 1`, `${room.teamNames.blue} 2`, `${room.teamNames.red} 2`].forEach((name) => {
           const player = {
             id: crypto.randomUUID(), name, team: null, socketId: null,
             connected: true, isDummy: true

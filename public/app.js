@@ -18,8 +18,24 @@
       container.className = 'toast-container';
       document.body.appendChild(container);
     }
+    const previousTops = new Map(Array.from(container.children, (existing) => [
+      existing,
+      existing.getBoundingClientRect().top
+    ]));
     container.insertBefore(toast, container.firstChild);
     while (container.children.length > 2) container.lastElementChild.remove();
+    previousTops.forEach((previousTop, existing) => {
+      if (!container.contains(existing) || existing.classList.contains('toast-leaving')) return;
+      const offsetY = previousTop - existing.getBoundingClientRect().top;
+      if (!offsetY) return;
+      existing.style.transition = 'none';
+      existing.style.transform = `translateY(${offsetY}px)`;
+      existing.getBoundingClientRect();
+      window.requestAnimationFrame(() => {
+        existing.style.transition = '';
+        existing.style.transform = '';
+      });
+    });
     window.setTimeout(() => {
       toast.classList.add('toast-leaving');
       window.setTimeout(() => toast.remove(), 300);

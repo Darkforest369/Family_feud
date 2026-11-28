@@ -3,11 +3,12 @@
   const $ = (selector) => document.querySelector(selector);
   window.showToast = function showToast(message, type = 'success') {
     const toast = document.createElement('div');
-    toast.className = `toast-notification toast-${type === 'error' ? 'error' : 'success'}`;
+    const isError = type === 'error';
+    toast.classList.add('toast-notification', isError ? 'toast-error' : 'toast-success');
     const icon = document.createElement('span');
     icon.className = 'toast-icon';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = type === 'error' ? '✖' : '✔';
+    icon.textContent = isError ? '✖' : '✔';
     const text = document.createElement('span');
     text.textContent = String(message);
     toast.append(icon, text);
@@ -131,7 +132,7 @@
     let particles = [];
     function draw() {
       context.clearRect(0, 0, width, height);
-      if (particles.length < 50 && Math.random() < 0.32) {
+      if (particles.length < 200) {
         particles.push({
           x: Math.random() * width, y: -10,
           vx: (Math.random() - 0.5) * 0.3,

@@ -21,7 +21,7 @@
         </svg>
       </div>
       <p class="eyebrow">A party game for everyone</p>
-      <h1><span data-theme-title>Family Feud</span></h1>
+      <h1 class="landing-title"><span data-theme-title>Family Feud</span></h1>
       <p class="landing-copy">Two teams. Big guesses. One very fun scoreboard.</p>
       <section class="landing-theme-picker" aria-labelledby="theme-picker-heading">
         <h2 id="theme-picker-heading">Choose a theme</h2>
@@ -86,7 +86,7 @@
         <div id="host-reconnecting" class="reconnecting-message" hidden>Reconnecting as host…</div>
         <label class="test-mode-option" role="switch" aria-checked="false"><input id="test-mode-toggle" type="checkbox"><span class="toggle-track" aria-hidden="true"><span></span></span><span>Enable Testing Mode (Solo Play)</span></label>
         <button id="create-room" class="button button-primary">Create a room <span aria-hidden="true">→</span></button>
-        <a id="host-back-link" class="host-back-link" href="/">Back to home</a>
+        <a id="host-back-link" class="button button-dark host-back-link" href="/">Back to home</a>
       </section>
 
       <div id="dashboard" class="dashboard" hidden>
@@ -239,8 +239,8 @@
           <button class="button button-primary button-wide" type="submit">Join room <span aria-hidden="true">→</span></button>
         </form>
         <div id="join-error" class="message" role="alert" hidden></div>
-        <p id="join-note" class="small-note">Ask your host for the room code. Display names can repeat.</p>
         <a class="join-back-link button button-dark button-wide" href="/">Back to home</a>
+        <p id="join-note" class="small-note">Ask your host for the room code. Display names can repeat.</p>
       </section>
       <section id="player-view" class="player-view" hidden>
         <div class="player-topline"><span id="player-room-code" class="eyebrow">ROOM -----</span><button id="leave-room" class="text-link">Leave room</button></div>

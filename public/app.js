@@ -3,11 +3,12 @@
   const $ = (selector) => document.querySelector(selector);
   window.showToast = function showToast(message, type = 'success') {
     const toast = document.createElement('div');
-    toast.className = `toast-notification toast-${type === 'error' ? 'error' : 'success'}`;
+    const isError = type === 'error';
+    toast.classList.add('toast-notification', isError ? 'toast-error' : 'toast-success');
     const icon = document.createElement('span');
     icon.className = 'toast-icon';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = type === 'error' ? '✖' : '✔';
+    icon.textContent = isError ? '✖' : '✔';
     const text = document.createElement('span');
     text.textContent = String(message);
     toast.append(icon, text);
@@ -355,6 +356,8 @@
       $('#room-code').textContent = state.code;
       $('#room-theme-name').textContent = THEMES[themeId].name;
       const teamNames = state.teamNames || { blue: 'Blue', red: 'Red' };
+      $('#preview-blue-screen').textContent = `Preview ${teamNames.blue} team screen`;
+      $('#preview-red-screen').textContent = `Preview ${teamNames.red} team screen`;
       if (document.activeElement !== $('#blue-team-name')) $('#blue-team-name').value = teamNames.blue;
       if (document.activeElement !== $('#red-team-name')) $('#red-team-name').value = teamNames.red;
       const namesLocked = Boolean(state.session);
@@ -442,10 +445,6 @@
       if (!question) return;
 
       $('#question-number').textContent = `QUESTION ${session.questionIndex + 1} OF ${session.questionCount}`;
-      $('#question-text').textContent = question.text;
-      $('#question-text').classList.remove('presentation-question-enter');
-      void $('#question-text').offsetWidth;
-      $('#question-text').classList.add('presentation-question-enter');
       $('#board-mode').textContent = question.status === 'steal' ? 'STEAL ATTEMPT' : question.status === 'ended' ? 'QUESTION COMPLETE' : 'REGULAR TURN';
       $('#board-mode').classList.toggle('steal', question.status === 'steal');
       $('#active-team').className = `active-team ${question.activeTeam}`;
@@ -453,7 +452,14 @@
       $('#question-points').textContent = question.accumulated;
       const answerBoard = $('#answer-board');
       const questionKey = `${session.number}:${session.questionIndex}`;
-      const isSameQuestion = renderedHostQuestionKey === questionKey;
+      const animationQuestionKey = `${questionKey}:${question.text}`;
+      const isSameQuestion = renderedHostQuestionKey === animationQuestionKey;
+      if (!isSameQuestion) {
+        $('#question-text').textContent = question.text;
+        $('#question-text').classList.remove('presentation-question-enter');
+        void $('#question-text').offsetWidth;
+        $('#question-text').classList.add('presentation-question-enter');
+      }
       const previousRevealed = new Set(
         [...answerBoard.querySelectorAll('.host-answer-tile.revealed')]
           .map((tile) => tile.dataset.revealAnswer)
@@ -474,7 +480,7 @@
           <span class="answer-points">${answer.points}</span>
         </button>`;
       }).join('');
-      renderedHostQuestionKey = questionKey;
+      renderedHostQuestionKey = animationQuestionKey;
       ['blue', 'red'].forEach((team) => {
         const element = $(`#${team}-strikes`);
         element.className = `strike-team ${team}`;
@@ -832,8 +838,10 @@
       if (/^[1-8]$/.test(event.key)) {
         const question = current?.session?.question;
         if (!question || !['playing', 'steal'].includes(question.status)) return;
+        const tile = $('#answer-board').querySelector(`[data-reveal-answer="${Number(event.key) - 1}"]`);
+        if (!tile) return;
         event.preventDefault();
-        act('revealAnswer', { index: Number(event.key) - 1 });
+        tile.click();
       } else if (event.key.toLowerCase() === 's') {
         const question = current?.session?.question;
         if (!question || !['playing', 'steal'].includes(question.status)) return;
@@ -1110,6 +1118,7 @@
 
   const player = (() => {
     let current = null;
+    let lastRenderedPlayerQuestionKey = '';
     let previousQuestionKey = '';
     let previousStrikes = null;
     let previousRevealed = null;
@@ -1222,6 +1231,11 @@
       get('game-red').parentElement.firstChild.textContent = `${redName} `;
 
       const question = state.session?.question;
+      const questionKey = question && state.session
+        ? `${state.session.number}:${state.session.questionIndex}:${question.text}`
+        : '';
+      const questionChanged = Boolean(questionKey && questionKey !== lastRenderedPlayerQuestionKey);
+      if (!questionKey) lastRenderedPlayerQuestionKey = '';
       const assigned = Boolean(state.player.team);
       const inSession = assigned && state.session?.teams?.[state.player.team]?.includes(state.player.id);
       const spectator = Boolean(state.isSpectator);
@@ -1242,33 +1256,43 @@
       waitingTeam.hidden = !assigned;
       waitingTeam.className = `waiting-team ${state.player.team || ''}`;
       waitingTeam.textContent = assigned ? `${state.player.team.toUpperCase()} TEAM` : '';
-      if (shouldWait) return;
+      if (shouldWait) {
+        lastRenderedPlayerQuestionKey = '';
+        return;
+      }
 
       if (spectator) {
         get('team-badge').hidden = true;
         get('answer-form').hidden = true;
         get('answer-locked').hidden = true;
         get('player-session-label').textContent = `Round ${state.session.number} — ${teamNames.blue} ${roundScores.blue} / ${teamNames.red} ${roundScores.red}`;
-        get('player-question').textContent = question.text;
-        get('player-question').classList.remove('presentation-question-enter');
-        void get('player-question').offsetWidth;
-        get('player-question').classList.add('presentation-question-enter');
+        if (questionChanged) {
+          get('player-question').textContent = question.text;
+          get('player-question').classList.remove('presentation-question-enter');
+          void get('player-question').offsetWidth;
+          get('player-question').classList.add('presentation-question-enter');
+        }
         get('player-turn-status').textContent = 'Game in Progress. You are in Spectator Mode.';
         get('player-answer-board').innerHTML = question.board.map((answer, index) => {
           const owner = answer.revealedBy || null;
           const ownerClass = owner === 'blue' ? 'blue' : owner === 'red' ? 'red' : 'unmatched';
-          const classes = answer.revealed ? `answer-tile revealed ${ownerClass} presentation-answer-enter` : 'answer-tile presentation-answer-enter';
-          return `<div class="${classes}" style="animation-delay:${index * 0.1}s"><span class="answer-index">${index + 1}</span>${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : '<span class="answer-hidden"></span><span class="answer-points">• • •</span>'}</div>`;
+          const classes = answer.revealed
+            ? `answer-tile revealed ${ownerClass}${questionChanged ? ' presentation-answer-enter' : ''}`
+            : `answer-tile${questionChanged ? ' presentation-answer-enter' : ''}`;
+          const style = questionChanged ? ` style="animation-delay:${index * 0.1}s"` : '';
+          return `<div class="${classes}"${style}><span class="answer-index">${index + 1}</span>${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : '<span class="answer-hidden"></span><span class="answer-points">• • •</span>'}</div>`;
         }).join('');
       } else {
       get('team-badge').className = `team-badge ${state.player.team}`;
       get('team-badge').hidden = false;
       get('team-badge').textContent = `${teamNames[state.player.team].toUpperCase()} TEAM`;
       get('player-session-label').textContent = `Round ${state.session.number} — ${teamNames.blue} ${roundScores.blue} / ${teamNames.red} ${roundScores.red}`;
-      get('player-question').textContent = question.text;
-      get('player-question').classList.remove('presentation-question-enter');
-      void get('player-question').offsetWidth;
-      get('player-question').classList.add('presentation-question-enter');
+      if (questionChanged) {
+        get('player-question').textContent = question.text;
+        get('player-question').classList.remove('presentation-question-enter');
+        void get('player-question').offsetWidth;
+        get('player-question').classList.add('presentation-question-enter');
+      }
       const isActive = question.activeTeam === state.player.team && ['playing', 'steal'].includes(question.status);
       const hasSubmission = question.submissionReceived;
       const status = get('player-turn-status');
@@ -1290,13 +1314,17 @@
       get('player-answer-board').innerHTML = question.board.map((answer, index) => {
         const owner = answer.revealedBy || null;
         const ownerClass = owner === 'blue' ? 'blue' : owner === 'red' ? 'red' : 'unmatched';
-        const classes = answer.revealed ? `answer-tile revealed ${ownerClass} presentation-answer-enter` : 'answer-tile presentation-answer-enter';
-        return `<div class="${classes}" style="animation-delay:${index * 0.1}s"><span class="answer-index">${index + 1}</span>${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : '<span class="answer-hidden"></span><span class="answer-points">• • •</span>'}</div>`;
+        const classes = answer.revealed
+          ? `answer-tile revealed ${ownerClass}${questionChanged ? ' presentation-answer-enter' : ''}`
+          : `answer-tile${questionChanged ? ' presentation-answer-enter' : ''}`;
+        const style = questionChanged ? ` style="animation-delay:${index * 0.1}s"` : '';
+        return `<div class="${classes}"${style}><span class="answer-index">${index + 1}</span>${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : '<span class="answer-hidden"></span><span class="answer-points">• • •</span>'}</div>`;
       }).join('');
       const canSubmit = isActive && !hasSubmission;
       get('answer-form').hidden = !canSubmit;
       get('answer-locked').hidden = !(isActive && hasSubmission && question.status !== 'ended');
       }
+      lastRenderedPlayerQuestionKey = questionKey;
     }
 
     function startPreview(code, team) {
@@ -1311,6 +1339,7 @@
       $('#leave-room').hidden = true;
       if (changed) {
         current = null;
+        lastRenderedPlayerQuestionKey = '';
         $('#reaction-controls').hidden = true;
         showError('');
         connectPreview();
@@ -1358,7 +1387,7 @@
       applyTheme(current.themeId);
       $('#join-panel').hidden = true;
       $('#player-view').hidden = false;
-      $('#reaction-controls').hidden = Boolean(current.readOnly);
+      $('#reaction-controls').hidden = Boolean(current.readOnly && !previewMode);
       updatePlayerFeedback(current);
       renderPlayerScreen(current);
     }

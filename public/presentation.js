@@ -114,24 +114,108 @@
   let previousAudioRevealed = null;
   let previousAudioFinalScore = false;
   let soundEnabled = false;
+  let audioUnlocked = false;
+  let audioContext = null;
+  const soundBuffers = new Map();
+  const activeSoundGains = new Set();
+  const activeAudioElements = new Set();
   let currentTeamNames = { blue: 'Blue', red: 'Red' };
   let winningParticles = null;
   function teamName(team) {
     return currentTeamNames[team] || (team === 'blue' ? 'Blue' : 'Red');
   }
 
-  function playSound(name) {
-    if (!soundEnabled) return;
+  function updateSoundEnabled(enabled) {
+    soundEnabled = enabled === true;
+    if (audioContext) {
+      activeSoundGains.forEach((gain) => {
+        gain.gain.setValueAtTime(soundEnabled ? 1 : 0, audioContext.currentTime);
+      });
+    }
+    activeAudioElements.forEach((audio) => {
+      audio.muted = !soundEnabled;
+    });
+    const banner = $('#presentation-audio-unlock');
+    banner.hidden = !soundEnabled || audioUnlocked;
+  }
+
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) {
+      audioUnlocked = true;
+      updateSoundEnabled(soundEnabled);
+      return;
+    }
     try {
-      const audio = new Audio(`/sounds/${name}.mp3`);
-      audio.play().catch((error) => console.warn(`Could not play ${name} sound.`, error));
+      if (!audioContext) audioContext = new AudioContextConstructor();
+      audioContext.resume().then(() => {
+        if (audioContext.state !== 'running') return;
+        audioUnlocked = true;
+        updateSoundEnabled(soundEnabled);
+      }).catch((error) => console.warn('Could not unlock presentation audio.', error));
     } catch (error) {
-      console.warn(`Could not play ${name} sound.`, error);
+      console.warn('Could not initialize presentation audio.', error);
     }
   }
 
+  function loadSoundBuffer(name, context) {
+    let bufferPromise = soundBuffers.get(name);
+    if (!bufferPromise) {
+      bufferPromise = fetch(`/sounds/${name}.mp3`)
+        .then((response) => {
+          if (!response.ok) throw new Error(`Could not load ${name} sound.`);
+          return response.arrayBuffer();
+        })
+        .then((data) => context.decodeAudioData(data));
+      soundBuffers.set(name, bufferPromise);
+      bufferPromise.catch(() => {
+        if (soundBuffers.get(name) === bufferPromise) soundBuffers.delete(name);
+      });
+    }
+    return bufferPromise;
+  }
+
+  function playSound(name) {
+    if (!soundEnabled || !audioUnlocked) return;
+    if (!audioContext) {
+      const audio = new Audio(`/sounds/${name}.mp3`);
+      audio.muted = !soundEnabled;
+      activeAudioElements.add(audio);
+      audio.addEventListener('ended', () => activeAudioElements.delete(audio), { once: true });
+      audio.play().catch((error) => {
+        activeAudioElements.delete(audio);
+        console.warn(`Could not play ${name} sound.`, error);
+      });
+      return;
+    }
+    const context = audioContext;
+    if (context.state !== 'running') {
+      context.resume().then(() => {
+        if (context.state === 'running') playSound(name);
+      }).catch((error) => console.warn(`Could not resume audio for ${name}.`, error));
+      return;
+    }
+    loadSoundBuffer(name, context).then((buffer) => {
+      if (!soundEnabled || !audioUnlocked || context !== audioContext) return;
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      gain.gain.value = soundEnabled ? 1 : 0;
+      source.buffer = buffer;
+      source.connect(gain);
+      gain.connect(context.destination);
+      activeSoundGains.add(gain);
+      source.addEventListener('ended', () => {
+        activeSoundGains.delete(gain);
+        source.disconnect();
+        gain.disconnect();
+      }, { once: true });
+      source.start();
+    }).catch((error) => console.warn(`Could not play ${name} sound.`, error));
+  }
+
   function playStateSounds(state, question) {
-    soundEnabled = state.soundEnabled === true;
+    updateSoundEnabled(state.soundEnabled);
     const session = state.session;
     const questionKey = question && session
       ? `${session.number}:${session.questionIndex}`
@@ -372,10 +456,9 @@
     $('#presentation-game').hidden = false;
     const questionText = question?.text || 'Waiting for the host to start a question';
     const answerBoard = $('#presentation-answer-board');
-    const previousRevealed = new Set(
-      [...answerBoard.querySelectorAll('.presentation-answer-tile.revealed')]
-        .map((tile) => tile.dataset.answerIndex)
-    );
+    if (!isSameQuestion) answerBoard.replaceChildren();
+    const existingTiles = new Map(Array.from(answerBoard.children, (tile) => [tile.dataset.answerIndex, tile]));
+    const retainedTiles = new Set();
     const questionElement = $('#presentation-question');
     questionElement.classList.remove('presentation-question-enter');
     questionElement.textContent = questionText;
@@ -389,44 +472,61 @@
     submissionBox.textContent = question?.submission
       ? `${teamName(question.submission.team).toUpperCase()} TEAM SUBMITTED: "${question.submission.text}"`
       : '';
-    answerBoard.innerHTML = (question?.answers || []).map((answer, index) => {
-      const ownerClass = answer.revealedBy === 'blue' ? 'blue'
-        : answer.revealedBy === 'red' ? 'red'
-          : 'unmatched';
-      const animateReveal = answer.revealed && isSameQuestion && !previousRevealed.has(String(index));
-      const animateQuestion = Boolean(question && !isSameQuestion);
-      const classes = answer.revealed
-        ? `answer-tile presentation-answer-tile revealed ${ownerClass}${animateReveal ? ' presentation-reveal-pending' : ''}${animateQuestion ? ' presentation-answer-enter' : ''}`
-        : `answer-tile presentation-answer-tile${animateQuestion ? ' presentation-answer-enter' : ''}`;
-      const entryDelay = animateQuestion ? ` style="animation-delay:${index * 0.1}s"` : '';
-      return `<div class="${classes}"${entryDelay} data-answer-index="${index}">
-        <div class="presentation-answer-flipper">
+    (question?.answers || []).forEach((answer, index) => {
+      let tile = existingTiles.get(String(index));
+      const isNewTile = !tile;
+      if (!tile) {
+        tile = document.createElement('div');
+        tile.dataset.answerIndex = String(index);
+        tile.innerHTML = `<div class="card-inner presentation-answer-flipper">
           <div class="presentation-answer-face presentation-answer-front">
             <span class="answer-index">${index + 1}</span>
             <span class="presentation-answer-placeholder" aria-label="Hidden answer">?</span>
           </div>
           <div class="presentation-answer-face presentation-answer-back">
             <span class="answer-index">${index + 1}</span>
-            ${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : ''}
+            <span class="answer-copy"></span>
+            <span class="answer-points"></span>
           </div>
-        </div>
-      </div>`;
-    }).join('');
-
-    answerBoard.querySelectorAll('.presentation-reveal-pending').forEach((tile) => {
-      const flipper = tile.querySelector('.presentation-answer-flipper');
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reducedMotion) {
-        tile.classList.remove('presentation-reveal-pending');
-        return;
+        </div>`;
+        answerBoard.appendChild(tile);
       }
+      const wasRevealed = tile.classList.contains('revealed');
+      const wasPending = tile.classList.contains('presentation-reveal-pending');
+      const wasTurning = tile.classList.contains('presentation-reveal-turning');
+      const animateReveal = answer.revealed && isSameQuestion && !isNewTile && !wasRevealed;
+      const reducedMotion = animateReveal && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const pending = answer.revealed && (wasPending || (animateReveal && !reducedMotion));
+      const turning = pending && wasTurning;
+      const ownerClass = answer.revealedBy === 'blue' ? 'blue'
+        : answer.revealedBy === 'red' ? 'red'
+          : 'unmatched';
+      const animateQuestion = Boolean(question && !isSameQuestion);
+      tile.className = `answer-tile presentation-answer-tile${answer.revealed ? ` revealed ${ownerClass}` : ''}${pending ? ' presentation-reveal-pending' : ''}${turning ? ' presentation-reveal-turning' : ''}${animateQuestion ? ' presentation-answer-enter' : ''}`;
+      tile.style.animationDelay = animateQuestion ? `${index * 0.1}s` : '';
+      tile.querySelectorAll('.answer-index').forEach((element) => {
+        element.textContent = String(index + 1);
+      });
+      tile.querySelector('.presentation-answer-back .answer-copy').textContent = answer.revealed ? answer.text : '';
+      tile.querySelector('.presentation-answer-back .answer-points').textContent = answer.revealed ? String(answer.points) : '';
+      retainedTiles.add(tile);
 
-      flipper.addEventListener('transitionend', (event) => {
-        if (event.propertyName !== 'transform' || !tile.classList.contains('presentation-reveal-pending')) return;
-        tile.classList.remove('presentation-reveal-pending');
-        tile.classList.remove('presentation-reveal-turning');
-      }, { once: true });
-      requestAnimationFrame(() => tile.classList.add('presentation-reveal-turning'));
+      if (animateReveal && !reducedMotion) {
+        const flipper = tile.querySelector('.presentation-answer-flipper');
+        flipper.addEventListener('transitionend', (event) => {
+          if (event.propertyName !== 'transform' || !tile.classList.contains('presentation-reveal-pending')) return;
+          tile.classList.remove('presentation-reveal-pending');
+          tile.classList.remove('presentation-reveal-turning');
+        }, { once: true });
+        requestAnimationFrame(() => {
+          if (tile.isConnected && tile.classList.contains('presentation-reveal-pending')) {
+            tile.classList.add('presentation-reveal-turning');
+          }
+        });
+      }
+    });
+    Array.from(answerBoard.children).forEach((tile) => {
+      if (!retainedTiles.has(tile)) tile.remove();
     });
   }
 
@@ -459,9 +559,7 @@
     .catch((error) => console.error(error));
 
   socket.on('presentationState', render);
-  socket.on('setSoundState', ({ enabled } = {}) => {
-    soundEnabled = enabled === true;
-  });
+  socket.on('setSoundState', ({ enabled } = {}) => updateSoundEnabled(enabled));
   socket.on('emojiReaction', ({ emoji } = {}) => {
     if (['🔥', '😂', '😡', '👏', '💩'].includes(emoji)) showReaction(emoji);
   });
@@ -477,6 +575,7 @@
   socket.on('disconnect', () => {
     $('#presentation-reconnecting').hidden = false;
   });
+  document.addEventListener('pointerdown', unlockAudio);
   socket.on('connect_error', () => {
     $('#presentation-reconnecting').hidden = false;
     if (!hasJoined) showError('Unable to connect. Retrying…');

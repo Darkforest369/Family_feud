@@ -483,6 +483,13 @@
       }).join('');
     }
 
+    function createHostAnswerTile() {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.innerHTML = '<span class="answer-index"></span><span class="answer-state" aria-hidden="true"></span><span class="answer-copy"></span><span class="answer-points"></span>';
+      return tile;
+    }
+
     function renderSession() {
       const session = current.session;
       const ready = session?.status === 'ready';
@@ -523,26 +530,39 @@
         void $('#question-text').offsetWidth;
         $('#question-text').classList.add('presentation-question-enter');
       }
-      const previousRevealed = new Set(
-        [...answerBoard.querySelectorAll('.host-answer-tile.revealed')]
-          .map((tile) => tile.dataset.revealAnswer)
-      );
-      answerBoard.innerHTML = question.answers.map((answer, index) => {
+      if (!isSameQuestion) answerBoard.replaceChildren();
+      const existingTiles = new Map(Array.from(answerBoard.children, (tile) => [tile.dataset.revealAnswer, tile]));
+      const retainedTiles = new Set();
+      question.answers.forEach((answer, index) => {
         const revealed = question.revealed.includes(index) || question.status === 'ended';
         const pending = pendingReveals.has(index) && pendingRevealQuestionKey === questionKey;
         const owner = revealed ? (question.revealedBy?.[index] ?? null) : null;
         const ownerClass = owner === 'blue' ? 'blue' : owner === 'red' ? 'red' : 'unmatched';
-        const animateReveal = revealed && isSameQuestion && !previousRevealed.has(String(index));
-        const classes = `answer-tile host-answer-tile${revealed ? ` revealed ${ownerClass}` : ''}${pending ? ' pending-reveal' : ''}${animateReveal ? ' host-answer-reveal' : ''}${!isSameQuestion ? ' presentation-answer-enter' : ''}`;
-        const style = !isSameQuestion ? ` style="animation-delay:${index * 0.1}s"` : '';
+        let tile = existingTiles.get(String(index));
+        const isNewTile = !tile;
+        if (!tile) {
+          tile = createHostAnswerTile();
+          tile.dataset.revealAnswer = String(index);
+          answerBoard.appendChild(tile);
+        }
+        const wasRevealed = tile.classList.contains('revealed');
+        const wasAnimating = tile.classList.contains('host-answer-reveal');
+        const animateReveal = revealed && isSameQuestion && !isNewTile && !wasRevealed;
+        const revealAnimation = revealed && (animateReveal || wasAnimating);
+        tile.className = `answer-tile host-answer-tile${revealed ? ` revealed ${ownerClass}` : ''}${pending ? ' pending-reveal' : ''}${revealAnimation ? ' host-answer-reveal' : ''}${!isSameQuestion ? ' presentation-answer-enter' : ''}`;
+        tile.style.animationDelay = !isSameQuestion ? `${index * 0.1}s` : '';
+        tile.querySelector('.answer-index').textContent = String(index + 1);
+        tile.querySelector('.answer-state').className = `answer-state ${revealed ? 'is-revealed' : 'is-hidden'}`;
         const indicator = revealed ? '✓' : '✗';
-        return `<button class="${classes}" type="button"${style} data-reveal-answer="${index}" aria-label="${pending ? 'Pending reveal, click again to cancel' : revealed ? 'Revealed' : 'Unrevealed'} answer ${index + 1}: ${escape(answer.text)}, ${answer.points} points">
-          <span class="answer-index">${index + 1}</span>
-          <span class="answer-state ${revealed ? 'is-revealed' : 'is-hidden'}" aria-hidden="true">${indicator}</span>
-          <span class="answer-copy">${escape(answer.text)}</span>
-          <span class="answer-points">${answer.points}</span>
-        </button>`;
-      }).join('');
+        tile.querySelector('.answer-state').textContent = indicator;
+        tile.querySelector('.answer-copy').textContent = answer.text;
+        tile.querySelector('.answer-points').textContent = String(answer.points);
+        tile.setAttribute('aria-label', `${pending ? 'Pending reveal, click again to cancel' : revealed ? 'Revealed' : 'Unrevealed'} answer ${index + 1}: ${answer.text}, ${answer.points} points`);
+        retainedTiles.add(tile);
+      });
+      Array.from(answerBoard.children).forEach((tile) => {
+        if (!retainedTiles.has(tile)) tile.remove();
+      });
       renderedHostQuestionKey = animationQuestionKey;
       ['blue', 'red'].forEach((team) => {
         const element = $(`#${team}-strikes`);
@@ -1274,46 +1294,72 @@
       });
     }
 
+    function createPlayerAnswerTile(index) {
+      const tile = document.createElement('div');
+      tile.className = 'answer-tile player-answer-tile';
+      tile.dataset.answerIndex = String(index);
+      tile.innerHTML = `<div class="card-inner player-answer-flipper">
+        <div class="player-answer-face player-answer-front">
+          <span class="answer-index">${index + 1}</span>
+          <span class="player-answer-placeholder" aria-label="Hidden answer">?</span>
+        </div>
+        <div class="player-answer-face player-answer-back">
+          <span class="answer-index">${index + 1}</span>
+          <span class="answer-copy"></span>
+          <span class="answer-points"></span>
+        </div>
+      </div>`;
+      return tile;
+    }
+
     function renderPlayerAnswerBoard(question, questionChanged, answerBoard) {
-      const previousRevealed = new Set(
-        [...answerBoard.querySelectorAll('.player-answer-tile.revealed')]
-          .map((tile) => tile.dataset.answerIndex)
-      );
-      answerBoard.innerHTML = question.board.map((answer, index) => {
+      if (questionChanged) answerBoard.replaceChildren();
+      const existingTiles = new Map(Array.from(answerBoard.children, (tile) => [tile.dataset.answerIndex, tile]));
+      const retainedTiles = new Set();
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      question.board.forEach((answer, index) => {
+        let tile = existingTiles.get(String(index));
+        const isNewTile = !tile;
+        if (!tile) {
+          tile = createPlayerAnswerTile(index);
+          answerBoard.appendChild(tile);
+        }
+        const wasRevealed = tile.classList.contains('revealed');
+        const wasPending = tile.classList.contains('player-reveal-pending');
+        const wasTurning = tile.classList.contains('player-reveal-turning');
+        const animateReveal = answer.revealed && !isNewTile && !questionChanged && !wasRevealed && !reducedMotion;
+        const pending = answer.revealed && (wasPending || animateReveal);
+        const turning = pending && wasTurning;
         const ownerClass = answer.revealedBy === 'blue' ? 'blue'
           : answer.revealedBy === 'red' ? 'red'
             : 'unmatched';
-        const animateReveal = answer.revealed && !questionChanged &&
-          !previousRevealed.has(String(index));
-        const classes = `answer-tile player-answer-tile${answer.revealed ? ` revealed ${ownerClass}` : ''}${animateReveal ? ' player-reveal-pending' : ''}${questionChanged ? ' presentation-answer-enter' : ''}`;
-        const style = questionChanged ? ` style="animation-delay:${index * 0.1}s"` : '';
-        return `<div class="${classes}"${style} data-answer-index="${index}">
-          <div class="player-answer-flipper">
-            <div class="player-answer-face player-answer-front">
-              <span class="answer-index">${index + 1}</span>
-              <span class="player-answer-placeholder" aria-label="Hidden answer">?</span>
-            </div>
-            <div class="player-answer-face player-answer-back">
-              <span class="answer-index">${index + 1}</span>
-              ${answer.revealed ? `<span class="answer-copy">${escape(answer.text)}</span><span class="answer-points">${answer.points}</span>` : ''}
-            </div>
-          </div>
-        </div>`;
-      }).join('');
+        tile.className = `answer-tile player-answer-tile${answer.revealed ? ` revealed ${ownerClass}` : ''}${pending ? ' player-reveal-pending' : ''}${turning ? ' player-reveal-turning' : ''}${questionChanged ? ' presentation-answer-enter' : ''}`;
+        tile.style.animationDelay = questionChanged ? `${index * 0.1}s` : '';
+        tile.querySelectorAll('.answer-index').forEach((element) => {
+          element.textContent = String(index + 1);
+        });
+        const copy = tile.querySelector('.player-answer-back .answer-copy');
+        const points = tile.querySelector('.player-answer-back .answer-points');
+        copy.textContent = answer.revealed ? answer.text : '';
+        points.textContent = answer.revealed ? String(answer.points) : '';
+        retainedTiles.add(tile);
 
-      answerBoard.querySelectorAll('.player-reveal-pending').forEach((tile) => {
-        const flipper = tile.querySelector('.player-answer-flipper');
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          tile.classList.remove('player-reveal-pending');
-          return;
+        if (animateReveal) {
+          const flipper = tile.querySelector('.player-answer-flipper');
+          flipper.addEventListener('transitionend', (event) => {
+            if (event.propertyName !== 'transform' || !tile.classList.contains('player-reveal-pending')) return;
+            tile.classList.remove('player-reveal-pending');
+            tile.classList.remove('player-reveal-turning');
+          }, { once: true });
+          window.requestAnimationFrame(() => {
+            if (tile.isConnected && tile.classList.contains('player-reveal-pending')) {
+              tile.classList.add('player-reveal-turning');
+            }
+          });
         }
-
-        flipper.addEventListener('transitionend', (event) => {
-          if (event.propertyName !== 'transform' || !tile.classList.contains('player-reveal-pending')) return;
-          tile.classList.remove('player-reveal-pending');
-          tile.classList.remove('player-reveal-turning');
-        }, { once: true });
-        window.requestAnimationFrame(() => tile.classList.add('player-reveal-turning'));
+      });
+      Array.from(answerBoard.children).forEach((tile) => {
+        if (!retainedTiles.has(tile)) tile.remove();
       });
     }
 

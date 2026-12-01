@@ -334,8 +334,9 @@ h1, h2 { font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", 
 .empty-team-drop { display: grid; min-height: 35px; place-items: center; border: 1px dashed var(--theme-border); border-radius: 4px; color: var(--muted); font-size: .7rem; }
 .player-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 9px 10px; border: 1px solid var(--theme-subtle); border-radius: 4px; background: var(--theme-surface); }
 .player-row-name { overflow: hidden; font-size: .82rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
-.player-row-name[draggable="true"] { cursor: grab; }
-.player-row-name[draggable="true"]:active { cursor: grabbing; }
+.player-row[draggable="true"] { cursor: grab; }
+.player-row[draggable="true"]:active { cursor: grabbing; }
+.player-row.dragging { opacity: .3; }
 .player-row-meta { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .67rem; }
 .player-row-actions { display: flex; align-items: center; gap: 4px; }
 .player-row button { border: 0; background: transparent; color: var(--pine); font-size: .68rem; font-weight: 800; }

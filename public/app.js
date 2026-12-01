@@ -483,8 +483,8 @@
           const played = player.played ? '<span class="played-mark">PLAYED</span>' : '';
           const simulated = player.simulated ? '<span class="simulated-mark">SIMULATED</span>' : '';
           const draggable = !session && player.waiting;
-          return `<div class="player-row">
-            <div><div class="player-row-name" data-player-drag="${escape(player.id)}" draggable="${draggable}">${escape(player.name)}</div><div class="player-row-meta">${team}${played}${simulated}${player.connected ? '' : '<span class="disconnect-mark">DISCONNECTED</span>'}</div></div>
+          return `<div class="player-row" data-player-drag="${escape(player.id)}" draggable="${draggable}">
+            <div><div class="player-row-name">${escape(player.name)}</div><div class="player-row-meta">${team}${played}${simulated}${player.connected ? '' : '<span class="disconnect-mark">DISCONNECTED</span>'}</div></div>
             <div class="player-row-actions">${!inSession ? `<button data-remove="${escape(player.id)}" title="Remove player">Remove</button>` : ''}</div>
           </div>`;
         }).join('');
@@ -960,12 +960,29 @@
       if (remove) act('removePlayer', { playerId: remove.dataset.remove });
     });
     $('#players-list').addEventListener('dragstart', (event) => {
-      const playerName = event.target.closest('[data-player-drag]');
-      if (!playerName || current?.session || playerName.draggable !== true) {
+      const playerRow = event.target.closest('[data-player-drag]');
+      if (!playerRow || current?.session || playerRow.draggable !== true) {
         event.preventDefault();
         return;
       }
-      event.dataTransfer.setData('text/plain', playerName.dataset.playerDrag);
+      const bounds = playerRow.getBoundingClientRect();
+      const dragImage = playerRow.cloneNode(true);
+      dragImage.classList.remove('dragging');
+      Object.assign(dragImage.style, {
+        position: 'absolute',
+        top: '-1000px',
+        left: '-1000px',
+        width: `${bounds.width}px`,
+        transform: 'scale(0.85)',
+        opacity: '0.8',
+        pointerEvents: 'none'
+      });
+      document.body.appendChild(dragImage);
+      const dragImageBounds = dragImage.getBoundingClientRect();
+      event.dataTransfer.setDragImage(dragImage, dragImageBounds.width / 2, dragImageBounds.height / 2);
+      window.setTimeout(() => dragImage.remove(), 0);
+      playerRow.classList.add('dragging');
+      event.dataTransfer.setData('text/plain', playerRow.dataset.playerDrag);
       event.dataTransfer.effectAllowed = 'move';
     });
     $('#players-list').addEventListener('dragover', (event) => {
@@ -990,7 +1007,9 @@
         team
       });
     });
-    $('#players-list').addEventListener('dragend', () => {
+    $('#players-list').addEventListener('dragend', (event) => {
+      const playerRow = event.target.closest('[data-player-drag]');
+      if (playerRow) playerRow.classList.remove('dragging');
       $('#players-list').querySelectorAll('.is-drag-over').forEach((zone) =>
         zone.classList.remove('is-drag-over'));
     });

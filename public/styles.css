@@ -62,7 +62,7 @@
   --shadow: var(--theme-shadow);
   font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif;
   color: var(--ink);
-  background: var(--cream);
+  background-color: var(--cream);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -76,7 +76,6 @@ body, * {
 }
 
 [data-theme="christmas"] {
-  color-scheme: dark;
   --theme-bg: #0B3D2E;
   --theme-text: #FFFDF4;
   --theme-muted: #D5E4DA;
@@ -171,8 +170,8 @@ body, * {
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; background: var(--cream); }
-button, input { font: inherit; }
+body { margin: 0; min-height: 100vh; background-color: var(--cream); color: var(--theme-text); }
+button, input, textarea, select { font: inherit; background-color: var(--theme-surface); color: var(--theme-text); }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
@@ -321,9 +320,22 @@ h1, h2 { font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", 
 .section-heading { display: flex; align-items: center; justify-content: space-between; }
 .section-heading h2 { margin: 0 0 12px; font-size: 1.55rem; }
 .section-heading h2 span { color: var(--muted); font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; font-size: .75rem; }
-.players-list { display: grid; max-height: 420px; gap: 7px; overflow-y: auto; }
+.players-list { display: grid; max-height: 420px; gap: 10px; overflow-y: auto; }
+.team-drop-zone { min-width: 0; padding: 8px; border: 1px solid var(--theme-border); border-radius: 5px; background-color: var(--theme-surface-alt); transition: border-color .15s ease, box-shadow .15s ease; }
+.team-drop-zone.blue { border-color: var(--team-blue); }
+.team-drop-zone.red { border-color: var(--team-red); }
+.team-drop-zone.unassigned { border-style: dashed; }
+.team-drop-zone.is-drag-over { border-style: solid; box-shadow: 0 0 0 3px var(--theme-primary-soft); }
+.team-drop-zone-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 7px; color: var(--theme-text); font-size: .78rem; font-weight: 900; }
+.team-drop-zone.blue .team-drop-zone-heading { color: var(--team-blue-text); }
+.team-drop-zone.red .team-drop-zone-heading { color: var(--team-red-text); }
+.team-drop-zone-heading span { color: var(--muted); font-size: .67rem; }
+.team-drop-list { display: grid; min-height: 28px; gap: 6px; }
+.empty-team-drop { display: grid; min-height: 35px; place-items: center; border: 1px dashed var(--theme-border); border-radius: 4px; color: var(--muted); font-size: .7rem; }
 .player-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 9px 10px; border: 1px solid var(--theme-subtle); border-radius: 4px; background: var(--theme-surface); }
 .player-row-name { overflow: hidden; font-size: .82rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.player-row-name[draggable="true"] { cursor: grab; }
+.player-row-name[draggable="true"]:active { cursor: grabbing; }
 .player-row-meta { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .67rem; }
 .player-row-actions { display: flex; align-items: center; gap: 4px; }
 .player-row button { border: 0; background: transparent; color: var(--pine); font-size: .68rem; font-weight: 800; }
@@ -416,7 +428,7 @@ h1, h2 { font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", 
 .simulate-answer-form > div { display: flex; gap: 7px; }
 .simulate-answer-form input { flex: 1; min-height: 40px; padding: 8px 10px; }
 .simulate-answer-form .button { min-height: 40px; }
-input { min-width: 0; border: 1px solid var(--theme-input-border); border-radius: 4px; outline: 0; background: var(--theme-surface); color: var(--ink); }
+input { min-width: 0; border: 1px solid var(--theme-input-border); border-radius: 4px; outline: 0; background-color: var(--theme-surface); color: var(--ink); }
 input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12); }
 .round-result { margin-top: 12px; padding: 11px 12px; border-left: 3px solid var(--theme-decor); background: var(--theme-decor-bg); color: var(--theme-decor-text); font-size: .8rem; line-height: 1.5; }
 .board-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }

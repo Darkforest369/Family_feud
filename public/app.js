@@ -457,29 +457,41 @@
 
     function renderPlayers() {
       const list = $('#players-list');
-      if (!current.players.length) {
-        list.innerHTML = '<div class="empty-players">No players yet. Put the room code on screen.</div>';
-        $('#remove-all-played').hidden = true;
-        return;
-      }
       const session = current.session;
       const playedCount = current.players.filter((player) => player.played).length;
       $('#remove-all-played').hidden = !playedCount || Boolean(session);
-      list.innerHTML = current.players.map((player) => {
+      const groups = { blue: [], red: [], unassigned: [] };
+      current.players.forEach((player) => {
         const inSession = session?.playerIds.includes(player.id);
-        const canSwap = session?.status === 'ready' && inSession;
-        const spectator = player.team === null && Boolean(session?.question);
-        const team = spectator
-          ? '<span class="spectator-mark">SPECTATOR</span>'
-          : player.team
-            ? `<span class="team-mini ${player.team}">${teamName(player.team).toUpperCase()}</span>`
-            : '<span>WAITING</span>';
-        const played = player.played ? '<span class="played-mark">PLAYED</span>' : '';
-        const simulated = player.simulated ? '<span class="simulated-mark">SIMULATED</span>' : '';
-        return `<div class="player-row">
-          <div><div class="player-row-name">${escape(player.name)}</div><div class="player-row-meta">${team}${played}${simulated}${player.connected ? '' : '<span class="disconnect-mark">DISCONNECTED</span>'}</div></div>
-          <div class="player-row-actions">${canSwap ? `<button data-swap="${escape(player.id)}">Swap team</button>` : ''}${!inSession ? `<button data-remove="${escape(player.id)}" title="Remove player">Remove</button>` : ''}</div>
-        </div>`;
+        const team = inSession ? player.team : player.assignedTeam;
+        groups[team || 'unassigned'].push(player);
+      });
+      Object.values(groups).forEach((players) =>
+        players.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })));
+      list.innerHTML = ['blue', 'red', 'unassigned'].map((group) => {
+        const players = groups[group];
+        const heading = group === 'unassigned' ? 'Unassigned' : teamName(group);
+        const rows = players.map((player) => {
+          const inSession = session?.playerIds.includes(player.id);
+          const spectator = player.team === null && Boolean(session?.question);
+          const assignedTeam = inSession ? player.team : player.assignedTeam;
+          const team = spectator
+            ? '<span class="spectator-mark">SPECTATOR</span>'
+            : assignedTeam
+              ? `<span class="team-mini ${assignedTeam}">${escape(teamName(assignedTeam).toUpperCase())}</span>`
+              : '<span>WAITING</span>';
+          const played = player.played ? '<span class="played-mark">PLAYED</span>' : '';
+          const simulated = player.simulated ? '<span class="simulated-mark">SIMULATED</span>' : '';
+          const draggable = !session && player.waiting;
+          return `<div class="player-row">
+            <div><div class="player-row-name" data-player-drag="${escape(player.id)}" draggable="${draggable}">${escape(player.name)}</div><div class="player-row-meta">${team}${played}${simulated}${player.connected ? '' : '<span class="disconnect-mark">DISCONNECTED</span>'}</div></div>
+            <div class="player-row-actions">${!inSession ? `<button data-remove="${escape(player.id)}" title="Remove player">Remove</button>` : ''}</div>
+          </div>`;
+        }).join('');
+        return `<section class="team-drop-zone ${group}" data-drop-team="${group === 'unassigned' ? '' : group}">
+          <h3 class="team-drop-zone-heading">${escape(heading)} <span>${players.length}</span></h3>
+          <div class="team-drop-list">${rows || '<div class="empty-team-drop">Drop players here</div>'}</div>
+        </section>`;
       }).join('');
     }
 
@@ -600,7 +612,7 @@
           const entries = group.entries.map((entry) => `
             <div class="submission-log-entry">
               <time>${escape(new Date(entry.timestamp).toLocaleString())}</time>
-              <span class="team-mini ${escape(entry.team)}">${escape(entry.team.toUpperCase())}</span>
+              <span class="team-mini ${escape(entry.team)}">${escape(teamName(entry.team))}</span>
               <strong>${escape(entry.playerName)}</strong>
               <span class="log-raw">${escape(entry.rawInput || '(no answer)')}</span>
               <span class="log-result">${escape(entry.result)}${entry.points ? ` · +${entry.points} pts` : ''}</span>
@@ -944,10 +956,43 @@
     });
 
     $('#players-list').addEventListener('click', (event) => {
-      const swap = event.target.closest('[data-swap]');
       const remove = event.target.closest('[data-remove]');
-      if (swap) act('swapTeam', { playerId: swap.dataset.swap });
       if (remove) act('removePlayer', { playerId: remove.dataset.remove });
+    });
+    $('#players-list').addEventListener('dragstart', (event) => {
+      const playerName = event.target.closest('[data-player-drag]');
+      if (!playerName || current?.session || playerName.draggable !== true) {
+        event.preventDefault();
+        return;
+      }
+      event.dataTransfer.setData('text/plain', playerName.dataset.playerDrag);
+      event.dataTransfer.effectAllowed = 'move';
+    });
+    $('#players-list').addEventListener('dragover', (event) => {
+      const zone = event.target.closest('[data-drop-team]');
+      if (!zone || current?.session) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      zone.classList.add('is-drag-over');
+    });
+    $('#players-list').addEventListener('dragleave', (event) => {
+      const zone = event.target.closest('[data-drop-team]');
+      if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove('is-drag-over');
+    });
+    $('#players-list').addEventListener('drop', (event) => {
+      const zone = event.target.closest('[data-drop-team]');
+      if (!zone || current?.session) return;
+      event.preventDefault();
+      zone.classList.remove('is-drag-over');
+      const team = zone.dataset.dropTeam || null;
+      act('assignPlayerTeam', {
+        playerId: event.dataTransfer.getData('text/plain'),
+        team
+      });
+    });
+    $('#players-list').addEventListener('dragend', () => {
+      $('#players-list').querySelectorAll('.is-drag-over').forEach((zone) =>
+        zone.classList.remove('is-drag-over'));
     });
     $('#remove-all-played').addEventListener('click', () => act('removeAllPlayedPlayers', {}, 'Played players removed.'));
     $('#answer-board').addEventListener('click', (event) => {

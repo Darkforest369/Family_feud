@@ -19,7 +19,8 @@ Render free web services spin down after 15 minutes of inactivity and can take a
 ## Run class sessions
 
 - The room accepts up to 30 players. At least four connected players are required to start a session.
-- **Start session** selects the first even number of waiting players, up to 10. For 10 players it assigns five to Blue and five to Red in alternating join order. Odd players and players beyond the first 10 remain waiting. Before the first question, use **Swap team** to exchange a player with someone on the opposite team.
+- Before starting, drag waiting players into either named team or leave them **Unassigned**. The host roster sorts players alphabetically in each team group; **Remove** remains available for waiting players.
+- **Start session** selects the first even number of waiting players, up to 10. Manually assigned players keep their chosen team; unassigned players fill the smaller team first, alternating when team sizes are even. Odd players and players beyond the first 10 remain waiting.
 - **Start first question** begins the session. Blue starts question 1, then the starting team alternates. The default session uses three questions, or fewer if the room has fewer than three questions.
 - Players may remove themselves from the room between sessions with **Leave room**. The host can also use **Remove** beside waiting players after a session. Then invite the next group and start another session in the same room. For 30 people, run three groups of 10.
 - Completed question points are added to that session's Blue/Red score. **End session & bank points** adds the completed question totals to the room's cumulative Blue and Red scores, then returns that session's players to the waiting list. An unfinished question is discarded. Ending before any question is complete adds no points.

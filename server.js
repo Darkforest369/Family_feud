@@ -290,6 +290,7 @@ function hostSnapshot(room) {
       id: player.id,
       name: player.name,
       team: player.team,
+      assignedTeam: player.assignedTeam,
       connected: player.connected,
       simulated: Boolean(player.isDummy),
       played: room.playedPlayerIds.has(player.id),
@@ -723,7 +724,7 @@ io.on('connection', (socket) => {
     } else {
       if (room.players.size >= 30) fail('This room is full (30 players maximum).');
       player = {
-        id: crypto.randomUUID(), name: cleanName, team: null,
+        id: crypto.randomUUID(), name: cleanName, team: null, assignedTeam: null,
         socketId: socket.id, connected: true
       };
       if (room.session?.question && ['playing', 'steal'].includes(room.session.question.status)) {
@@ -854,6 +855,14 @@ io.on('connection', (socket) => {
       };
       return {};
     }),
+    assignPlayerTeam: ({ code, token, playerId, team }) => hostAction(socket, { code, token }, (room) => {
+      if (room.session) fail('Teams are locked once the round has started.');
+      if (team !== null && !['blue', 'red'].includes(team)) fail('Choose a valid team or Unassigned.');
+      const player = room.players.get(playerId);
+      if (!player) fail('Player not found.');
+      player.assignedTeam = team;
+      return {};
+    }),
     setSoundState: ({ code, token, enabled }) => hostAction(socket, { code, token }, (room) => {
       if (typeof enabled !== 'boolean') fail('Sound state must be a boolean.');
       room.soundEnabled = enabled;
@@ -863,11 +872,18 @@ io.on('connection', (socket) => {
     startSession: ({ code, token }) => hostAction(socket, { code, token }, (room) => {
       if (room.session) fail('End the current session before starting another.');
       if (room.questions.length === 0) fail('Add at least 1 question in the Question Editor before starting a round.');
-      const waiting = [...room.players.values()].filter((player) => !player.team && player.connected);
+      const waiting = [...room.players.values()]
+        .filter((player) => !player.team && player.connected)
+        .sort((a, b) => {
+          const teamOrder = { blue: 0, red: 1 };
+          const aOrder = a.assignedTeam ? teamOrder[a.assignedTeam] : 2;
+          const bOrder = b.assignedTeam ? teamOrder[b.assignedTeam] : 2;
+          return aOrder - bOrder || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        });
       if (room.isTestMode && waiting.length === 0) {
         [`${room.teamNames.blue} 1`, `${room.teamNames.red} 1`, `${room.teamNames.blue} 2`, `${room.teamNames.red} 2`].forEach((name) => {
           const player = {
-            id: crypto.randomUUID(), name, team: null, socketId: null,
+            id: crypto.randomUUID(), name, team: null, assignedTeam: null, socketId: null,
             connected: true, isDummy: true
           };
           room.players.set(player.id, player);
@@ -882,8 +898,8 @@ io.on('connection', (socket) => {
       const selected = waiting.slice(0, count);
       room.roundScores = { blue: 0, red: 0 };
       const teams = { blue: [], red: [] };
-      selected.forEach((player, index) => {
-        player.team = index % 2 === 0 ? 'blue' : 'red';
+      selected.forEach((player) => {
+        player.team = player.assignedTeam || (teams.blue.length <= teams.red.length ? 'blue' : 'red');
         teams[player.team].push(player.id);
       });
       room.sessionNumber += 1;
@@ -907,30 +923,6 @@ io.on('connection', (socket) => {
       const question = room.session?.question;
       if (!question || !['playing', 'steal'].includes(question.status)) fail('There is no active team to answer.');
       submitAnswer(room, { answer, team: question.activeTeam, playerName: 'Host simulation' });
-      return {};
-    }),
-    assignTeams: ({ code, token }) => hostAction(socket, { code, token }, (room) => {
-      if (!room.session || room.session.status !== 'ready') fail('Teams can only be assigned before the first question.');
-      room.session.playerIds.forEach((id, index) => {
-        const player = room.players.get(id);
-        if (player) player.team = index % 2 === 0 ? 'blue' : 'red';
-      });
-      room.session.teams.blue = room.session.playerIds.filter((id) => room.players.get(id)?.team === 'blue');
-      room.session.teams.red = room.session.playerIds.filter((id) => room.players.get(id)?.team === 'red');
-      return {};
-    }),
-    swapTeam: ({ code, token, playerId, targetId }) => hostAction(socket, { code, token }, (room) => {
-      const session = room.session;
-      if (!session || session.status !== 'ready') fail('Teams can only be swapped before the first question.');
-      const player = room.players.get(playerId);
-      if (!player || !session.playerIds.includes(player.id)) fail('Player is not in this session.');
-      const target = targetId ? room.players.get(targetId) : room.players.get(session.teams[player.team === 'blue' ? 'red' : 'blue'][0]);
-      if (!target || target.team === player.team) fail('Choose a player on the other team to swap with.');
-      const oldTeam = player.team;
-      player.team = target.team;
-      target.team = oldTeam;
-      session.teams.blue = session.playerIds.filter((id) => room.players.get(id)?.team === 'blue');
-      session.teams.red = session.playerIds.filter((id) => room.players.get(id)?.team === 'red');
       return {};
     }),
     startQuestion: ({ code, token }) => hostAction(socket, { code, token }, (room) => {
@@ -1020,6 +1012,7 @@ io.on('connection', (socket) => {
             continue;
           }
           player.team = null;
+          player.assignedTeam = null;
           room.playedPlayerIds.add(id);
         }
       }

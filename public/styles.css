@@ -60,7 +60,7 @@
   --red-light: var(--team-red-bg);
   --gold: var(--theme-accent);
   --shadow: var(--theme-shadow);
-  font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif;
+  font-family: Arial, "Iansui", sans-serif;
   color: var(--ink);
   background-color: var(--cream);
   font-synthesis: none;
@@ -68,7 +68,7 @@
 }
 
 body, * {
-  font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif;
+  font-family: Arial, "Iansui", sans-serif;
 }
 
 [data-theme="default"] {
@@ -176,7 +176,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 h1, h2, p { margin-top: 0; }
-h1, h2 { font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; letter-spacing: 0; }
+h1, h2 { font-family: "Times New Roman", "Iansui", serif; letter-spacing: 0; }
 .eyebrow { margin: 0 0 9px; color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .small-note { margin: 13px 0 0; color: var(--muted); font-size: .78rem; line-height: 1.5; }
 .text-link { border: 0; padding: 0; background: transparent; color: var(--pine); text-decoration: none; font-size: .83rem; font-weight: 800; }
@@ -267,7 +267,7 @@ h1, h2 { font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", 
 .room-banner .eyebrow { color: var(--theme-primary-muted); }
 .room-theme-label { margin: 5px 0 0; color: var(--theme-primary-muted); font-size: .76rem; }
 .room-theme-label strong { color: var(--theme-primary-text); }
-.room-code { font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; font-size: clamp(2.1rem, 6vw, 3.2rem); font-weight: 800; letter-spacing: .12em; line-height: 1; }
+.room-code { font-family: "Times New Roman", Arial, "Iansui", serif; font-size: clamp(2.1rem, 6vw, 3.2rem); font-weight: 800; letter-spacing: .12em; line-height: 1; }
 .join-url { display: block; max-width: min(60vw, 620px); margin-top: 9px; overflow-wrap: anywhere; color: var(--theme-primary-text); font-size: .8rem; }
 .qr-share { display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; gap: 5px; color: var(--theme-primary-muted); font-size: .65rem; font-weight: 800; }
 .qr-share img { width: 104px; height: 104px; padding: 5px; border-radius: 4px; background: var(--theme-surface); }
@@ -319,7 +319,7 @@ h1, h2 { font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", 
 .players-panel { padding: 18px; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; }
 .section-heading h2 { margin: 0 0 12px; font-size: 1.55rem; }
-.section-heading h2 span { color: var(--muted); font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; font-size: .75rem; }
+.section-heading h2 span { color: var(--muted); font-family: "Times New Roman", "Iansui", serif; font-size: .75rem; }
 .players-list { display: grid; max-height: 420px; gap: 10px; overflow-y: auto; }
 .team-drop-zone { min-width: 0; padding: 8px; border: 1px solid var(--theme-border); border-radius: 5px; background-color: var(--theme-surface-alt); transition: border-color .15s ease, box-shadow .15s ease; }
 .team-drop-zone.blue { border-color: var(--team-blue); }
@@ -404,7 +404,7 @@ h1, h2 { font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", 
 .answer-tile.revealed.unmatched .answer-copy, .answer-tile.revealed.unmatched .answer-points { color: inherit; }
 .answer-tile.revealed.unmatched .answer-index { color: inherit; }
 .answer-index { position: absolute; z-index: 1; top: 5px; left: 7px; color: var(--theme-answer-index); font: 800 .7rem Arial, sans-serif; }
-.answer-copy { min-width: 0; overflow-wrap: anywhere; font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; font-size: .9rem; font-weight: 700; }
+.answer-copy { min-width: 0; overflow-wrap: anywhere; font-family: Arial, "Iansui", sans-serif; font-size: .9rem; font-weight: 700; }
 .answer-points { color: var(--pine); font-size: .78rem; font-weight: 900; }
 .answer-hidden { height: 10px; width: min(100%, 90px); border-radius: 10px; background: var(--theme-answer-hidden); }
 .strike-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 2px; border-bottom: 1px solid var(--line); }
@@ -517,12 +517,12 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .join-panel .small-note { margin-top: 17px; }
 .join-panel .message { margin-top: 12px; }
 .player-topline { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
-.player-topline #player-room-code { font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; font-weight: 800; }
+.player-topline #player-room-code { font-family: "Times New Roman", Arial, "Iansui", serif; font-weight: 800; }
 .player-view > .message { margin-bottom: 12px; }
 .player-waiting { min-height: 390px; padding: clamp(22px, 6vw, 42px); text-align: center; }
 .waiting-star { color: var(--theme-accent); font-size: 2.2rem; }
 .player-waiting h1 { margin-bottom: 12px; overflow-wrap: anywhere; font-size: 2.6rem; }
-.waiting-message { color: var(--muted); font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; font-size: 1.1rem; font-weight: 700; }
+.waiting-message { color: var(--muted); font-family: Arial, "Iansui", sans-serif; font-size: 1.1rem; font-weight: 700; }
 .waiting-team { display: inline-flex; margin: 6px auto 16px; padding: 9px 16px; border-radius: 4px; font-size: .82rem; font-weight: 900; }
 .waiting-team.blue, .team-badge.blue { background: var(--blue-light); color: var(--blue); }
 .waiting-team.red, .team-badge.red { background: var(--red-light); color: var(--red); }
@@ -600,7 +600,7 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .presentation-scoreboard .score-red.is-active { background: var(--team-red-bg); box-shadow: inset 0 0 0 3px var(--team-red), 0 0 22px var(--team-red); }
 .presentation-scoreboard .team-label { font-size: clamp(.8rem, 1.25vw, 1.2rem); }
 .presentation-scoreboard .score-team strong { font-size: clamp(2.4rem, 5vw, 5rem); }
-.presentation-scoreboard .presentation-strikes { grid-column: 1; grid-row: 2; display: flex; gap: .16em; color: var(--theme-muted); font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; font-size: clamp(1rem, 1.8vw, 1.7rem); font-weight: 1000; line-height: 1; }
+.presentation-scoreboard .presentation-strikes { grid-column: 1; grid-row: 2; display: flex; gap: .16em; color: var(--theme-muted); font-family: Arial, "Iansui", sans-serif; font-size: clamp(1rem, 1.8vw, 1.7rem); font-weight: 1000; line-height: 1; }
 .presentation-scoreboard .presentation-strikes .strike-on { color: #E32323; }
 .presentation-scoreboard .presentation-strikes .strike-arrive { animation: presentation-strike-arrive .32s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes presentation-strike-arrive { from { opacity: 0; transform: scale(.35) rotate(-18deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
@@ -612,7 +612,7 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .presentation-active-team.blue { color: var(--team-blue); text-shadow: 0 0 18px var(--team-blue-bg); }
 .presentation-active-team.red { color: var(--team-red); text-shadow: 0 0 18px var(--team-red-bg); }
 .presentation-active-team.steal { text-decoration: underline; text-decoration-thickness: .12em; text-underline-offset: .18em; }
-.presentation-question { flex: 0 1 auto; max-width: 100%; max-height: 28vh; min-height: 0; margin: 0; overflow: hidden; font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; font-size: clamp(1rem, 3.5vw, 4rem); font-weight: 800; line-height: 1.03; text-align: center; overflow-wrap: break-word; text-wrap: balance; }
+.presentation-question { flex: 0 1 auto; max-width: 100%; max-height: 28vh; min-height: 0; margin: 0; overflow: hidden; font-family: Arial, "Iansui", sans-serif; font-size: clamp(1rem, 3.5vw, 4rem); font-weight: 800; line-height: 1.03; text-align: center; overflow-wrap: break-word; text-wrap: balance; }
 .presentation-submission { flex: 0 0 auto; width: 100%; min-width: 0; margin: 0 0 clamp(5px, 1vh, 12px); overflow: hidden; border: 2px solid var(--theme-border-strong); border-radius: 8px; padding: clamp(7px, 1.2vh, 13px) clamp(10px, 1.5vw, 20px); background: var(--theme-surface-alt); color: var(--theme-text); font-size: clamp(.78rem, 1.8vh, 1.35rem); font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
 .presentation-submission.blue { border-color: var(--team-blue); background: var(--team-blue-bg); color: var(--team-blue-text); }
 .presentation-submission.red { border-color: var(--team-red); background: var(--team-red-bg); color: var(--team-red-text); }
@@ -633,7 +633,7 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .presentation-answer-face > .answer-index { top: 3px; left: 6px; z-index: 2; color: var(--theme-answer-index); font-size: clamp(.75rem, 1.5vh, 1rem); }
 .presentation-answer-tile .answer-copy { min-width: 0; max-height: 100%; overflow: hidden; color: inherit; font-size: clamp(.8rem, 2.4vh, 2rem); text-align: left; }
 .presentation-answer-tile .answer-points { max-height: 100%; overflow: hidden; color: inherit; font-size: clamp(.8rem, 2.4vh, 2rem); text-align: right; }
-.presentation-answer-placeholder { color: var(--theme-muted); font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; font-size: clamp(1.2rem, 3.2vh, 2.8rem); font-weight: 900; text-align: center; }
+.presentation-answer-placeholder { color: var(--theme-muted); font-family: Arial, "Iansui", sans-serif; font-size: clamp(1.2rem, 3.2vh, 2.8rem); font-weight: 900; text-align: center; }
 .presentation-answer-face > .presentation-answer-placeholder { grid-column: 1 / -1; }
 .presentation-question-enter { animation: presentation-question-enter .55s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes presentation-question-enter { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
@@ -645,7 +645,7 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .presentation-effects { position: fixed; z-index: 9999; inset: 0; overflow: hidden; pointer-events: none; }
 .presentation-audio-unlock { position: fixed; z-index: 10001; right: 12px; bottom: 12px; left: 12px; width: fit-content; max-width: calc(100vw - 24px); margin: 0 auto; padding: 9px 15px; border: 1px solid var(--theme-border-strong); border-radius: 999px; background: var(--theme-surface); color: var(--theme-text); box-shadow: 0 5px 18px rgba(0,0,0,.2); font-size: .82rem; font-weight: 800; text-align: center; pointer-events: none; }
 .presentation-audio-unlock[hidden] { display: none; }
-.presentation-strike-impact { position: fixed; z-index: 10000; top: 50%; left: 50%; color: #E32323; font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif; font-size: clamp(7rem, 24vw, 20rem); font-weight: 1000; line-height: 1; pointer-events: none; text-shadow: 0 0 28px rgba(227,35,35,.55); animation: presentation-strike-impact 1.5s cubic-bezier(.15,.85,.25,1) both; }
+.presentation-strike-impact { position: fixed; z-index: 10000; top: 50%; left: 50%; color: #E32323; font-family: "Times New Roman", Arial, "Iansui", serif; font-size: clamp(7rem, 24vw, 20rem); font-weight: 1000; line-height: 1; pointer-events: none; text-shadow: 0 0 28px rgba(227,35,35,.55); animation: presentation-strike-impact 1.5s cubic-bezier(.15,.85,.25,1) both; }
 @keyframes presentation-strike-impact { 0% { opacity: 0; transform: translate(-50%,-50%) scale(3); } 12% { opacity: 1; } 45% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1); } }
 .presentation-reaction { position: absolute; bottom: -12vh; font-size: clamp(2.2rem, 7vh, 5rem); line-height: 1; filter: drop-shadow(0 3px 4px rgba(0,0,0,.2)); animation: presentation-reaction-float 3s ease-out both; }
 @keyframes presentation-reaction-float { from { opacity: 1; transform: translateY(0) rotate(-8deg) scale(.8); } to { opacity: 0; transform: translateY(-120vh) rotate(12deg) scale(1.35); } }
@@ -747,5 +747,9 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 }
 
 body, body * {
-  font-family: "新細明體", "PMingLiU", "MingLiU", "Times New Roman", "Arial", sans-serif;
+  font-family: Arial, "Iansui", sans-serif;
+}
+
+h1, h2 {
+  font-family: "Times New Roman", "Iansui", serif;
 }

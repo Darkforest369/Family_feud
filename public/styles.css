@@ -176,7 +176,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 h1, h2, p { margin-top: 0; }
-h1, h2 { font-family: "Times New Roman", "Iansui", serif; letter-spacing: 0; }
+h1, h2 { font-family: Arial, "Iansui", sans-serif; letter-spacing: 0; }
 .eyebrow { margin: 0 0 9px; color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .small-note { margin: 13px 0 0; color: var(--muted); font-size: .78rem; line-height: 1.5; }
 .text-link { border: 0; padding: 0; background: transparent; color: var(--pine); text-decoration: none; font-size: .83rem; font-weight: 800; }
@@ -267,7 +267,7 @@ h1, h2 { font-family: "Times New Roman", "Iansui", serif; letter-spacing: 0; }
 .room-banner .eyebrow { color: var(--theme-primary-muted); }
 .room-theme-label { margin: 5px 0 0; color: var(--theme-primary-muted); font-size: .76rem; }
 .room-theme-label strong { color: var(--theme-primary-text); }
-.room-code { font-family: "Times New Roman", Arial, "Iansui", serif; font-size: clamp(2.1rem, 6vw, 3.2rem); font-weight: 800; letter-spacing: .12em; line-height: 1; }
+.room-code { font-family: "Times New Roman", "Iansui", serif; font-size: clamp(2.1rem, 6vw, 3.2rem); font-weight: 800; letter-spacing: .12em; line-height: 1; }
 .join-url { display: block; max-width: min(60vw, 620px); margin-top: 9px; overflow-wrap: anywhere; color: var(--theme-primary-text); font-size: .8rem; }
 .qr-share { display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; gap: 5px; color: var(--theme-primary-muted); font-size: .65rem; font-weight: 800; }
 .qr-share img { width: 104px; height: 104px; padding: 5px; border-radius: 4px; background: var(--theme-surface); }
@@ -301,7 +301,7 @@ h1, h2 { font-family: "Times New Roman", "Iansui", serif; letter-spacing: 0; }
 .score-divider { color: var(--theme-decor); font-size: 1.1rem; }
 .session-scoreline { grid-column: 1 / -1; padding: 8px 12px; border-top: 1px solid var(--line); color: var(--pine); font-size: .76rem; font-weight: 900; text-align: center; }
 .message { display: none !important; }
-.keycap { display: inline-block; min-width: 1.7em; margin: 0 2px; padding: 2px 7px 3px; border: 1px solid #a7a7a7; border-radius: 5px; background: #f4f4f4; color: #222; font-family: monospace !important; font-weight: 800; text-align: center; box-shadow: 0 3px 0 #8b8b8b; }
+.keycap { display: inline-block; min-width: 1.7em; margin: 0 2px; padding: 2px 7px 3px; border: 1px solid #a7a7a7; border-radius: 5px; background: #f4f4f4; color: #222; font-family: Arial, "Iansui", sans-serif !important; font-weight: 800; text-align: center; box-shadow: 0 3px 0 #8b8b8b; }
 .particle-canvas { position: fixed; z-index: 0; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .landing-shell, .landing-mark, .landing-footer { position: relative; z-index: 1; }
 .toast-container { position: fixed; top: 20px; left: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
@@ -319,7 +319,7 @@ h1, h2 { font-family: "Times New Roman", "Iansui", serif; letter-spacing: 0; }
 .players-panel { padding: 18px; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; }
 .section-heading h2 { margin: 0 0 12px; font-size: 1.55rem; }
-.section-heading h2 span { color: var(--muted); font-family: "Times New Roman", "Iansui", serif; font-size: .75rem; }
+.section-heading h2 span { color: var(--muted); font-family: Arial, "Iansui", sans-serif; font-size: .75rem; }
 .players-list { display: grid; max-height: 420px; gap: 10px; overflow-y: auto; }
 .team-drop-zone { min-width: 0; padding: 8px; border: 1px solid var(--theme-border); border-radius: 5px; background-color: var(--theme-surface-alt); transition: border-color .15s ease, box-shadow .15s ease; }
 .team-drop-zone.blue { border-color: var(--team-blue); }
@@ -403,7 +403,7 @@ h1, h2 { font-family: "Times New Roman", "Iansui", serif; letter-spacing: 0; }
 .answer-tile.revealed.red .answer-copy, .answer-tile.revealed.red .answer-points,
 .answer-tile.revealed.unmatched .answer-copy, .answer-tile.revealed.unmatched .answer-points { color: inherit; }
 .answer-tile.revealed.unmatched .answer-index { color: inherit; }
-.answer-index { position: absolute; z-index: 1; top: 5px; left: 7px; color: var(--theme-answer-index); font: 800 .7rem Arial, sans-serif; }
+.answer-index { position: absolute; z-index: 1; top: 5px; left: 7px; color: var(--theme-answer-index); font: 800 .7rem Arial, "Iansui", sans-serif; }
 .answer-copy { min-width: 0; overflow-wrap: anywhere; font-family: Arial, "Iansui", sans-serif; font-size: .9rem; font-weight: 700; }
 .answer-points { color: var(--pine); font-size: .78rem; font-weight: 900; }
 .answer-hidden { height: 10px; width: min(100%, 90px); border-radius: 10px; background: var(--theme-answer-hidden); }
@@ -465,7 +465,7 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .export-modal { position: absolute; inset: 0; z-index: 11; display: grid; place-items: center; padding: 18px; }
 .export-dialog { position: relative; display: flex; width: min(760px, 100%); max-height: min(88vh, 720px); flex-direction: column; overflow: hidden; border-radius: 7px; background: var(--paper); box-shadow: 0 25px 80px rgba(0,0,0,.24); }
 .export-body { padding: 16px 22px 0; }
-.export-body textarea { width: 100%; min-height: 240px; padding: 12px; border: 1px solid var(--theme-input-border); border-radius: 5px; background: var(--theme-surface); color: var(--ink); font: .77rem/1.5 monospace; resize: vertical; }
+.export-body textarea { width: 100%; min-height: 240px; padding: 12px; border: 1px solid var(--theme-input-border); border-radius: 5px; background: var(--theme-surface); color: var(--ink); font: .77rem/1.5 Arial, "Iansui", sans-serif; resize: vertical; }
 .export-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 16px 22px 20px; }
 .mobile-device #download-export { display: none !important; }
 .editor-dialog { position: relative; display: flex; width: min(920px, 100%); max-height: min(92vh, 930px); flex-direction: column; overflow: hidden; border-radius: 7px; background: var(--paper); box-shadow: 0 25px 80px rgba(0,0,0,.24); }
@@ -475,7 +475,7 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .editor-toolbar > div { display: flex; gap: 3px; }
 .json-paste { flex: 1 1 100%; color: var(--muted); font-size: .75rem; }
 .json-paste summary { width: fit-content; cursor: pointer; font-weight: 800; }
-.json-paste textarea { display: block; width: 100%; margin: 8px 0; padding: 8px; border: 1px solid var(--theme-input-border); border-radius: 4px; font: .75rem/1.45 monospace; resize: vertical; }
+.json-paste textarea { display: block; width: 100%; margin: 8px 0; padding: 8px; border: 1px solid var(--theme-input-border); border-radius: 4px; font: .75rem/1.45 Arial, "Iansui", sans-serif; resize: vertical; }
 .question-editor-list { flex: 1; overflow-y: auto; padding: 14px 22px; }
 .empty-editor { padding: 22px; color: var(--muted); font-size: .85rem; text-align: center; }
 .question-card { margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--theme-surface); }
@@ -517,12 +517,12 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .join-panel .small-note { margin-top: 17px; }
 .join-panel .message { margin-top: 12px; }
 .player-topline { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
-.player-topline #player-room-code { font-family: "Times New Roman", Arial, "Iansui", serif; font-weight: 800; }
+.player-topline #player-room-code { font-family: Arial, "Iansui", sans-serif; font-weight: 800; }
 .player-view > .message { margin-bottom: 12px; }
 .player-waiting { min-height: 390px; padding: clamp(22px, 6vw, 42px); text-align: center; }
 .waiting-star { color: var(--theme-accent); font-size: 2.2rem; }
 .player-waiting h1 { margin-bottom: 12px; overflow-wrap: anywhere; font-size: 2.6rem; }
-.waiting-message { color: var(--muted); font-family: Arial, "Iansui", sans-serif; font-size: 1.1rem; font-weight: 700; }
+.waiting-message { color: var(--muted); font-family: "Times New Roman", "Iansui", serif; font-size: 1.1rem; font-weight: 700; }
 .waiting-team { display: inline-flex; margin: 6px auto 16px; padding: 9px 16px; border-radius: 4px; font-size: .82rem; font-weight: 900; }
 .waiting-team.blue, .team-badge.blue { background: var(--blue-light); color: var(--blue); }
 .waiting-team.red, .team-badge.red { background: var(--red-light); color: var(--red); }
@@ -612,7 +612,7 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .presentation-active-team.blue { color: var(--team-blue); text-shadow: 0 0 18px var(--team-blue-bg); }
 .presentation-active-team.red { color: var(--team-red); text-shadow: 0 0 18px var(--team-red-bg); }
 .presentation-active-team.steal { text-decoration: underline; text-decoration-thickness: .12em; text-underline-offset: .18em; }
-.presentation-question { flex: 0 1 auto; max-width: 100%; max-height: 28vh; min-height: 0; margin: 0; overflow: hidden; font-family: Arial, "Iansui", sans-serif; font-size: clamp(1rem, 3.5vw, 4rem); font-weight: 800; line-height: 1.03; text-align: center; overflow-wrap: break-word; text-wrap: balance; }
+.presentation-question { flex: 0 1 auto; max-width: 100%; max-height: 28vh; min-height: 0; margin: 0; overflow: hidden; font-family: "Times New Roman", "Iansui", serif; font-size: clamp(1rem, 3.5vw, 4rem); font-weight: 800; line-height: 1.03; text-align: center; overflow-wrap: break-word; text-wrap: balance; }
 .presentation-submission { flex: 0 0 auto; width: 100%; min-width: 0; margin: 0 0 clamp(5px, 1vh, 12px); overflow: hidden; border: 2px solid var(--theme-border-strong); border-radius: 8px; padding: clamp(7px, 1.2vh, 13px) clamp(10px, 1.5vw, 20px); background: var(--theme-surface-alt); color: var(--theme-text); font-size: clamp(.78rem, 1.8vh, 1.35rem); font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
 .presentation-submission.blue { border-color: var(--team-blue); background: var(--team-blue-bg); color: var(--team-blue-text); }
 .presentation-submission.red { border-color: var(--team-red); background: var(--team-red-bg); color: var(--team-red-text); }
@@ -645,7 +645,7 @@ input:focus { border-color: var(--pine); box-shadow: 0 0 0 3px rgba(23,74,56,.12
 .presentation-effects { position: fixed; z-index: 9999; inset: 0; overflow: hidden; pointer-events: none; }
 .presentation-audio-unlock { position: fixed; z-index: 10001; right: 12px; bottom: 12px; left: 12px; width: fit-content; max-width: calc(100vw - 24px); margin: 0 auto; padding: 9px 15px; border: 1px solid var(--theme-border-strong); border-radius: 999px; background: var(--theme-surface); color: var(--theme-text); box-shadow: 0 5px 18px rgba(0,0,0,.2); font-size: .82rem; font-weight: 800; text-align: center; pointer-events: none; }
 .presentation-audio-unlock[hidden] { display: none; }
-.presentation-strike-impact { position: fixed; z-index: 10000; top: 50%; left: 50%; color: #E32323; font-family: "Times New Roman", Arial, "Iansui", serif; font-size: clamp(7rem, 24vw, 20rem); font-weight: 1000; line-height: 1; pointer-events: none; text-shadow: 0 0 28px rgba(227,35,35,.55); animation: presentation-strike-impact 1.5s cubic-bezier(.15,.85,.25,1) both; }
+.presentation-strike-impact { position: fixed; z-index: 10000; top: 50%; left: 50%; color: #E32323; font-family: Arial, "Iansui", sans-serif; font-size: clamp(7rem, 24vw, 20rem); font-weight: 1000; line-height: 1; pointer-events: none; text-shadow: 0 0 28px rgba(227,35,35,.55); animation: presentation-strike-impact 1.5s cubic-bezier(.15,.85,.25,1) both; }
 @keyframes presentation-strike-impact { 0% { opacity: 0; transform: translate(-50%,-50%) scale(3); } 12% { opacity: 1; } 45% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1); } }
 .presentation-reaction { position: absolute; bottom: -12vh; font-size: clamp(2.2rem, 7vh, 5rem); line-height: 1; filter: drop-shadow(0 3px 4px rgba(0,0,0,.2)); animation: presentation-reaction-float 3s ease-out both; }
 @keyframes presentation-reaction-float { from { opacity: 1; transform: translateY(0) rotate(-8deg) scale(.8); } to { opacity: 0; transform: translateY(-120vh) rotate(12deg) scale(1.35); } }
@@ -750,6 +750,49 @@ body, body * {
   font-family: Arial, "Iansui", sans-serif;
 }
 
-h1, h2 {
+/* Standard UI and helper text. */
+button,
+input,
+textarea,
+select,
+label,
+.eyebrow,
+.landing-copy,
+.landing-theme-picker h2,
+.theme-card,
+.theme-picker-help,
+.small-note,
+.text-link,
+.room-banner .room-theme-label,
+.join-url,
+.join-form label,
+.waiting-team,
+.team-label,
+.team-name-editor label,
+.section-heading h2,
+.player-topline,
+.player-turn-status,
+.answer-locked,
+.presentation-submission,
+.presentation-active-team,
+.presentation-answer-placeholder {
+  font-family: Arial, "Iansui", sans-serif;
+}
+
+/* Prominent titles, board text, room codes, and action prompts. */
+.landing-title,
+.wordmark b,
+[data-theme-title],
+.create-panel h1,
+.join-panel h1,
+.create-panel > .eyebrow,
+.join-panel > .eyebrow,
+.waiting-message,
+.room-code,
+.room-banner .eyebrow,
+.presentation-page .qr-share span,
+.presentation-question,
+.answer-board .answer-copy,
+.presentation-answer-board .answer-copy {
   font-family: "Times New Roman", "Iansui", serif;
 }
